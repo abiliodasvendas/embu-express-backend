@@ -1,4 +1,4 @@
-import { LEAD_FORM_RESPOSTA, MotoPropriedade } from "../constants/crm.enum.js";
+import { DiaSemana, LEAD_FORM_RESPOSTA, MotoPropriedade, RaioEntrega } from "../constants/crm.enum.js";
 
 export function normalizarTelefone(telefone: string): string {
   return telefone.replace(/\D/g, "").slice(-15);
@@ -22,6 +22,34 @@ export function inteiroOuNulo(valor?: string): number | null {
   if (!valor) return null;
   const numero = Number.parseInt(valor.replace(/\D/g, ""), 10);
   return Number.isFinite(numero) && numero <= 32767 ? numero : null;
+}
+
+const HORARIO_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TAXA_ENTREGA_MAXIMA = 100000;
+
+export function horarioOuNulo(valor?: string): string | null {
+  const horario = valor?.trim();
+  return horario && HORARIO_REGEX.test(horario) ? horario : null;
+}
+
+export function valorMonetarioOuNulo(valor?: string): number | null {
+  if (!valor) return null;
+  let limpo = valor.replace(/[^\d,.]/g, "");
+  if (limpo.includes(",")) limpo = limpo.replace(/\./g, "").replace(",", ".");
+  const numero = Number.parseFloat(limpo);
+  return Number.isFinite(numero) && numero >= 0 && numero < TAXA_ENTREGA_MAXIMA ? Math.round(numero * 100) / 100 : null;
+}
+
+export function diasSemanaOuNulo(valor?: string): DiaSemana[] | null {
+  if (!valor) return null;
+  const informados = new Set(valor.split(",").map((dia) => normalizarTexto(dia).toUpperCase()));
+  const dias = Object.values(DiaSemana).filter((dia) => informados.has(dia));
+  return dias.length ? dias : null;
+}
+
+export function raioEntregaOuNulo(valor?: string): RaioEntrega | null {
+  const raio = valor?.trim().toUpperCase();
+  return Object.values(RaioEntrega).find((opcao) => opcao === raio) ?? null;
 }
 
 export function normalizarTexto(valor: string): string {

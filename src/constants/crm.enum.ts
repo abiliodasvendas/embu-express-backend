@@ -39,6 +39,23 @@ export enum MotoPropriedade {
   ALUGADA = "ALUGADA",
 }
 
+export enum DiaSemana {
+  SEG = "SEG",
+  TER = "TER",
+  QUA = "QUA",
+  QUI = "QUI",
+  SEX = "SEX",
+  SAB = "SAB",
+  DOM = "DOM",
+}
+
+export enum RaioEntrega {
+  ATE_3 = "ATE_3",
+  DE_3_A_5 = "DE_3_A_5",
+  DE_5_A_10 = "DE_5_A_10",
+  MAIS_10 = "MAIS_10",
+}
+
 export enum LeadOrigem {
   SITE = "SITE",
   IMPORTACAO = "IMPORTACAO",

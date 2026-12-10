@@ -27,12 +27,19 @@ class LeadMotoboyService extends LeadCrmService<"leads_motoboys"> {
       ...filtros,
       camposBusca: ["nome", "cidade", "bairro"],
       igualdades: { moto_propria: filtros.moto_propria, cnh_em_dia: filtros.cnh_em_dia },
-      contem: { cidade_normalizada: filtros.cidade ? normalizarTexto(filtros.cidade) : undefined },
+      contemEmAlguma: {
+        colunas: ["cidade_normalizada", "bairro_normalizada"],
+        valor: filtros.cidade ? normalizarTexto(filtros.cidade) : undefined,
+      },
     });
   }
 
   async editar(id: string, dados: TablesUpdate<"leads_motoboys">, usuarioId: string): Promise<Tables<"leads_motoboys">> {
-    const alteracoes = dados.cidade === undefined ? dados : { ...dados, cidade_normalizada: dados.cidade ? normalizarTexto(dados.cidade) : null };
+    const alteracoes = {
+      ...dados,
+      ...(dados.cidade !== undefined && { cidade_normalizada: dados.cidade ? normalizarTexto(dados.cidade) : null }),
+      ...(dados.bairro !== undefined && { bairro_normalizada: dados.bairro ? normalizarTexto(dados.bairro) : null }),
+    };
     return super.editar(id, alteracoes, usuarioId);
   }
 
@@ -47,6 +54,7 @@ class LeadMotoboyService extends LeadCrmService<"leads_motoboys"> {
       cidade: entrada.city ?? null,
       cidade_normalizada: entrada.city ? normalizarTexto(entrada.city) : null,
       bairro: entrada.neighborhood ?? null,
+      bairro_normalizada: entrada.neighborhood ? normalizarTexto(entrada.neighborhood) : null,
       modelo_moto: entrada.bike_model ?? null,
       ano_moto: inteiroOuNulo(entrada.bike_year),
       cnh_em_dia: respostaSimNao(entrada.cnh_status),

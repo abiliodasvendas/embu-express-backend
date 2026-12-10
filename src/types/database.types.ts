@@ -1418,6 +1418,16 @@ export type Database = {
       leads_clientes: {
         Row: {
           area: string | null
+          endereco: string | null
+          horario_atendimento_inicio: string | null
+          horario_atendimento_fim: string | null
+          dias_semana: string[] | null
+          raio_entrega: string | null
+          tem_entregador: boolean | null
+          qtd_entregadores: number | null
+          horario_ultimo_pedido: string | null
+          taxa_entrega: number | null
+          como_soube: string | null
           created_at: string
           empresa: string
           entregas_dia: string | null
@@ -1442,6 +1452,16 @@ export type Database = {
         }
         Insert: {
           area?: string | null
+          endereco?: string | null
+          horario_atendimento_inicio?: string | null
+          horario_atendimento_fim?: string | null
+          dias_semana?: string[] | null
+          raio_entrega?: string | null
+          tem_entregador?: boolean | null
+          qtd_entregadores?: number | null
+          horario_ultimo_pedido?: string | null
+          taxa_entrega?: number | null
+          como_soube?: string | null
           created_at?: string
           empresa: string
           entregas_dia?: string | null
@@ -1466,6 +1486,16 @@ export type Database = {
         }
         Update: {
           area?: string | null
+          endereco?: string | null
+          horario_atendimento_inicio?: string | null
+          horario_atendimento_fim?: string | null
+          dias_semana?: string[] | null
+          raio_entrega?: string | null
+          tem_entregador?: boolean | null
+          qtd_entregadores?: number | null
+          horario_ultimo_pedido?: string | null
+          taxa_entrega?: number | null
+          como_soube?: string | null
           created_at?: string
           empresa?: string
           entregas_dia?: string | null
@@ -1550,6 +1580,7 @@ export type Database = {
         Row: {
           ano_moto: number | null
           bairro: string | null
+          bairro_normalizada: string | null
           cidade: string | null
           cidade_normalizada: string | null
           cnh_em_dia: boolean | null
@@ -1580,6 +1611,7 @@ export type Database = {
         Insert: {
           ano_moto?: number | null
           bairro?: string | null
+          bairro_normalizada?: string | null
           cidade?: string | null
           cidade_normalizada?: string | null
           cnh_em_dia?: boolean | null
@@ -1610,6 +1642,7 @@ export type Database = {
         Update: {
           ano_moto?: number | null
           bairro?: string | null
+          bairro_normalizada?: string | null
           cidade?: string | null
           cidade_normalizada?: string | null
           cnh_em_dia?: boolean | null

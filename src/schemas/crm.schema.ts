@@ -6,6 +6,8 @@ import {
   MotivoDescarteMotoboy,
   MotivoPerdaCliente,
   MotoPropriedade,
+  RaioEntrega,
+  DiaSemana,
 } from "../constants/crm.enum.js";
 
 const textoOpcional = (max: number) =>
@@ -13,6 +15,9 @@ const textoOpcional = (max: number) =>
     (valor) => (typeof valor === "string" && valor.trim() === "" ? undefined : valor),
     z.string().trim().max(max).optional()
   );
+
+const listaComoTexto = (max: number) =>
+  z.preprocess((valor) => (Array.isArray(valor) ? valor.join(",") : valor), textoOpcional(max));
 
 const booleanoQuery = z.preprocess(
   (valor) => (valor === undefined || valor === "" ? undefined : valor === true || valor === "true"),
@@ -52,6 +57,16 @@ export const publicLeadClienteSchema = z.object({
   segments: textoOpcional(60),
   deliveries: textoOpcional(20),
   area: textoOpcional(255),
+  address: textoOpcional(255),
+  service_start: textoOpcional(5),
+  service_end: textoOpcional(5),
+  weekdays: listaComoTexto(60),
+  delivery_radius: textoOpcional(10),
+  has_couriers: textoOpcional(10),
+  couriers_count: textoOpcional(4),
+  last_order_time: textoOpcional(5),
+  delivery_fee: textoOpcional(20),
+  how_did_you_know: textoOpcional(60),
   observations: textoOpcional(5000),
   ...utmSchema,
 });
@@ -118,6 +133,16 @@ export const editarLeadClienteSchema = z.object({
   segmento: z.string().trim().max(60).nullable().optional(),
   entregas_dia: z.string().trim().max(20).nullable().optional(),
   area: z.string().trim().max(255).nullable().optional(),
+  endereco: z.string().trim().max(255).nullable().optional(),
+  horario_atendimento_inicio: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  horario_atendimento_fim: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  dias_semana: z.array(z.nativeEnum(DiaSemana)).nullable().optional(),
+  raio_entrega: z.nativeEnum(RaioEntrega).nullable().optional(),
+  tem_entregador: z.boolean().nullable().optional(),
+  qtd_entregadores: z.number().int().min(0).max(999).nullable().optional(),
+  horario_ultimo_pedido: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  taxa_entrega: z.number().min(0).max(99999).nullable().optional(),
+  como_soube: z.string().trim().max(60).nullable().optional(),
   observacoes: z.string().trim().max(5000).nullable().optional(),
 });
 

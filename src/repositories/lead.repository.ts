@@ -32,6 +32,7 @@ export interface FiltrosConsultaLead {
   apenas_atrasados?: boolean;
   igualdades?: Record<string, string | boolean | undefined>;
   contem?: Record<string, string | undefined>;
+  contemEmAlguma?: { colunas: string[]; valor?: string };
 }
 
 const SELECT_LEAD = "*, responsavel:usuarios!responsavel_id(id, nome_completo)";
@@ -58,6 +59,10 @@ export class LeadRepository<T extends LeadTabela> {
     }
     for (const [coluna, valor] of Object.entries(filtros.contem ?? {})) {
       if (valor) query = query.ilike(coluna, `%${valor}%`);
+    }
+    const valorAlguma = filtros.contemEmAlguma?.valor?.replace(/[%,()]/g, " ").trim();
+    if (filtros.contemEmAlguma && valorAlguma) {
+      query = query.or(filtros.contemEmAlguma.colunas.map((coluna) => `${coluna}.ilike.%${valorAlguma}%`).join(","));
     }
 
     if (filtros.busca) {

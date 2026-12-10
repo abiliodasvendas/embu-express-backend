@@ -6,7 +6,15 @@ import {
 import { leadClienteRepository } from "../repositories/lead.repository.js";
 import { FiltrosLeadCliente, PublicLeadClienteInput } from "../schemas/crm.schema.js";
 import type { TablesInsert } from "../types/database.types.js";
-import { normalizarTelefone } from "../utils/lead.helper.js";
+import {
+  diasSemanaOuNulo,
+  horarioOuNulo,
+  inteiroOuNulo,
+  normalizarTelefone,
+  raioEntregaOuNulo,
+  respostaSimNao,
+  valorMonetarioOuNulo,
+} from "../utils/lead.helper.js";
 import { LeadCrmService, ResultadoRecebimentoSite } from "./lead-crm.service.js";
 
 class LeadClienteService extends LeadCrmService<"leads_clientes"> {
@@ -24,7 +32,7 @@ class LeadClienteService extends LeadCrmService<"leads_clientes"> {
   async listarComFiltros(filtros: FiltrosLeadCliente) {
     return this.listar({
       ...filtros,
-      camposBusca: ["nome", "empresa", "area"],
+      camposBusca: ["nome", "empresa", "area", "endereco"],
       contem: { segmento: filtros.segmento },
     });
   }
@@ -40,6 +48,16 @@ class LeadClienteService extends LeadCrmService<"leads_clientes"> {
       segmento: entrada.segment ?? entrada.segments ?? null,
       entregas_dia: entrada.deliveries ?? null,
       area: entrada.area ?? null,
+      endereco: entrada.address ?? null,
+      horario_atendimento_inicio: horarioOuNulo(entrada.service_start),
+      horario_atendimento_fim: horarioOuNulo(entrada.service_end),
+      dias_semana: diasSemanaOuNulo(entrada.weekdays),
+      raio_entrega: raioEntregaOuNulo(entrada.delivery_radius),
+      tem_entregador: respostaSimNao(entrada.has_couriers),
+      qtd_entregadores: inteiroOuNulo(entrada.couriers_count),
+      horario_ultimo_pedido: horarioOuNulo(entrada.last_order_time),
+      taxa_entrega: valorMonetarioOuNulo(entrada.delivery_fee),
+      como_soube: entrada.how_did_you_know ?? null,
       observacoes: entrada.observations ?? null,
       origem: LeadOrigem.SITE,
       utm_source: entrada.utm_source ?? null,
