@@ -23,24 +23,30 @@ export function getSemanasCompetencia(mes: number, ano: number): PeriodoCalculad
   const ultimoDia = getUltimoDiaMes(mes, ano);
   const semanas: PeriodoCalculado[] = [];
   let contadorPeriodo = 1;
+  const diaMs = 24 * 60 * 60 * 1000;
 
   for (let dia = 1; dia <= ultimoDia; dia++) {
     const dataUtc = new Date(Date.UTC(ano, mes - 1, dia));
-    if (dataUtc.getUTCDay() === 2) {
-      const dataVencimentoStr = formatIsoDate(ano, mes, dia);
+    if (dataUtc.getUTCDay() === 4) {
+      const segundaInicio = new Date(dataUtc.getTime() - 3 * diaMs);
+      const dataInicioStr = formatIsoDate(
+        segundaInicio.getUTCFullYear(),
+        segundaInicio.getUTCMonth() + 1,
+        segundaInicio.getUTCDate()
+      );
 
-      const domingoFim = new Date(dataUtc.getTime() - 2 * 24 * 60 * 60 * 1000);
+      const domingoFim = new Date(dataUtc.getTime() + 3 * diaMs);
       const dataFimStr = formatIsoDate(
         domingoFim.getUTCFullYear(),
         domingoFim.getUTCMonth() + 1,
         domingoFim.getUTCDate()
       );
 
-      const segundaInicio = new Date(domingoFim.getTime() - 6 * 24 * 60 * 60 * 1000);
-      const dataInicioStr = formatIsoDate(
-        segundaInicio.getUTCFullYear(),
-        segundaInicio.getUTCMonth() + 1,
-        segundaInicio.getUTCDate()
+      const tercaVencimento = new Date(domingoFim.getTime() + 2 * diaMs);
+      const dataVencimentoStr = formatIsoDate(
+        tercaVencimento.getUTCFullYear(),
+        tercaVencimento.getUTCMonth() + 1,
+        tercaVencimento.getUTCDate()
       );
 
       semanas.push({

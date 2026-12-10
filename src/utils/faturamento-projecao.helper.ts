@@ -35,7 +35,7 @@ export function calcularValoresSugestaoMedicao(params: {
 
   if (tipo === TIPO_PERIODO_FATURA.SEMANAL) {
     periodosCalculados = getSemanasCompetencia(mes, ano);
-    valorSugerido = valorBase;
+    valorSugerido = parseFloat((valorBase / 4).toFixed(2));
   } else if (tipo === TIPO_PERIODO_FATURA.MENSAL) {
     periodosCalculados = getMensalCompetencia(mes, ano, unidade.dia_vencimento_padrao || 10);
     valorSugerido = valorBase;
@@ -137,7 +137,7 @@ export function montarPayloadMaterializacao(
   if (periodicidade === PERIODICIDADE_FATURAMENTO.SEMANAL) {
     periodosCalculados = getSemanasCompetencia(mes, ano);
     tipoPeriodo = TIPO_PERIODO_FATURA.SEMANAL;
-    valorFaturado = valorCadastrado;
+    valorFaturado = parseFloat((valorCadastrado / 4).toFixed(2));
   } else if (periodicidade === PERIODICIDADE_FATURAMENTO.MENSAL) {
     periodosCalculados = getMensalCompetencia(mes, ano, unidade.dia_vencimento_padrao || 10);
     tipoPeriodo = TIPO_PERIODO_FATURA.MENSAL;
@@ -279,7 +279,9 @@ export function gerarProjecoesVirtuais(
 
       if (!existeReal) {
         let valorPeriodo = valorMensal;
-        if (tipoPeriodoFinal === TIPO_PERIODO_FATURA.QUINZENAL) {
+        if (tipoPeriodoFinal === TIPO_PERIODO_FATURA.SEMANAL) {
+          valorPeriodo = parseFloat((valorMensal / 4).toFixed(2));
+        } else if (tipoPeriodoFinal === TIPO_PERIODO_FATURA.QUINZENAL) {
           const q1Val = Math.round((valorMensal / 2) * 100) / 100;
           valorPeriodo =
             p.numero_periodo === 1 ? q1Val : parseFloat((valorMensal - q1Val).toFixed(2));

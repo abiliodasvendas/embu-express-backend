@@ -52,10 +52,16 @@ export function filtrarMovimentacoesAvulsasFluxo(
   });
 }
 
+export interface RecebimentoFluxoCaixa {
+  data_recebimento: string;
+  valor_alocado: number;
+}
+
 export function distribuirDespesasEFaturasNoMapa(params: {
   mapaDias: Map<number, DiaFluxoAcumulador>;
   despesas: DespesaOperacional[];
   faturas: FaturaCliente[];
+  recebimentosPeriodo: RecebimentoFluxoCaixa[];
   movAvulsas: MovimentacaoAvulsa[];
   transferenciasIntercompany: TransferenciaIntercompany[];
   mes: number;
@@ -66,6 +72,7 @@ export function distribuirDespesasEFaturasNoMapa(params: {
     mapaDias,
     despesas,
     faturas,
+    recebimentosPeriodo,
     movAvulsas,
     transferenciasIntercompany,
     mes,
@@ -106,22 +113,30 @@ export function distribuirDespesasEFaturasNoMapa(params: {
     }
   });
 
+  const ultimoDiaMes = mapaDias.size;
+
   (faturas || []).forEach((fat) => {
-    const diaVenc = parseInt(fat.data_vencimento.split("-")[2], 10);
+    const [vencAno, vencMes, vencDia] = fat.data_vencimento.split("-").map(Number);
+    let diaVenc = vencDia;
+    if (vencAno > ano || (vencAno === ano && vencMes > mes)) {
+      diaVenc = ultimoDiaMes;
+    } else if (vencAno < ano || (vencAno === ano && vencMes < mes)) {
+      diaVenc = 1;
+    }
     const diaObj = mapaDias.get(diaVenc);
     if (diaObj) {
       diaObj.entradas_proj += Number(fat.valor_faturado || 0);
     }
+  });
 
-    (fat.recebimentos || []).forEach(
-      (rec: { data_recebimento: string; valor_alocado: number }) => {
-        const diaRec = parseInt(rec.data_recebimento.split("-")[2], 10);
-        const diaRecObj = mapaDias.get(diaRec);
-        if (diaRecObj) {
-          diaRecObj.entradas_real += Number(rec.valor_alocado || 0);
-        }
-      }
-    );
+  (recebimentosPeriodo || []).forEach((rec) => {
+    if (!rec.data_recebimento) return;
+    const [recAno, recMes, recDia] = rec.data_recebimento.split("-").map(Number);
+    if (recAno !== ano || recMes !== mes) return;
+    const diaRecObj = mapaDias.get(recDia);
+    if (diaRecObj) {
+      diaRecObj.entradas_real += Number(rec.valor_alocado || 0);
+    }
   });
 
   (movAvulsas || []).forEach((mov) => {

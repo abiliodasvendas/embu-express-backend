@@ -206,12 +206,33 @@ export const fluxoCaixaService = {
           .filter(Boolean) as DespesaOperacional[])
       : despesasValidas;
 
-    const todasMovAvulsas =
-      await fluxoCaixaRepository.listMovimentacoesAvulsasPeriodo(mes, ano);
+    const dataInicioMesStr = `${ano}-${String(mes).padStart(2, "0")}-01`;
+    const dataFimMesStr = `${ano}-${String(mes).padStart(2, "0")}-${String(ultimoDiaMes).padStart(2, "0")}`;
+
+    const [todasMovAvulsas, todosRecebimentosPeriodo] = await Promise.all([
+      fluxoCaixaRepository.listMovimentacoesAvulsasPeriodo(mes, ano),
+      fluxoCaixaRepository.listRecebimentosFaturasPeriodo(
+        dataInicioMesStr,
+        dataFimMesStr
+      ),
+    ]);
     const movAvulsas = filtrarMovimentacoesAvulsasFluxo(
       todasMovAvulsas,
       empresaId
     );
+    const recebimentosPeriodo = (todosRecebimentosPeriodo || [])
+      .filter((rec) => {
+        const faturaRel = Array.isArray(rec.fatura) ? rec.fatura[0] : rec.fatura;
+        if (faturaRel?.status === STATUS_FATURA.CANCELADA) return false;
+        if (empresaId && Number(faturaRel?.empresa_id) !== Number(empresaId)) {
+          return false;
+        }
+        return true;
+      })
+      .map((rec) => ({
+        data_recebimento: rec.data_recebimento,
+        valor_alocado: Number(rec.valor_alocado || 0),
+      }));
 
     const transferenciasIntercompany = empresaId
       ? await intercompanyRepository.listTransferencias()
@@ -296,6 +317,7 @@ export const fluxoCaixaService = {
       mapaDias,
       despesas,
       faturas,
+      recebimentosPeriodo,
       movAvulsas,
       transferenciasIntercompany,
       mes,

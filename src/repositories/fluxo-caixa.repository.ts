@@ -66,4 +66,15 @@ export const fluxoCaixaRepository = {
     if (error) throw error;
     return data || [];
   },
+
+  async listRecebimentosFaturasPeriodo(dataInicioStr: string, dataFimStr: string) {
+    const { data, error } = await supabaseAdmin
+      .from("fatura_recebimentos")
+      .select("id, valor_alocado, data_recebimento, fatura:faturas_clientes(empresa_id, status)")
+      .gte("data_recebimento", dataInicioStr)
+      .lte("data_recebimento", dataFimStr);
+
+    if (error) throw error;
+    return data || [];
+  },
 };
