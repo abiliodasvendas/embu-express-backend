@@ -38,22 +38,15 @@ export function filtrarMovimentacoesAvulsasFluxo(
   todasMovAvulsas: MovimentacaoAvulsa[],
   empresaId?: number
 ): MovimentacaoAvulsa[] {
-  const movPorId = new Map(todasMovAvulsas.map((m) => [m.id, m]));
   return todasMovAvulsas.filter((m) => {
     const isTransferencia =
       m.categoria === CATEGORIA_MOVIMENTACAO_AVULSA.TRANSFERENCIA_ENTRE_CONTAS ||
       Boolean(m.transferencia_par_id);
-    if (!empresaId) {
-      return !isTransferencia;
-    }
-    if (Number(m.empresa_id) !== Number(empresaId)) {
+    if (isTransferencia) {
       return false;
     }
-    if (isTransferencia && m.transferencia_par_id) {
-      const par = movPorId.get(m.transferencia_par_id);
-      if (par && Number(par.empresa_id) === Number(empresaId)) {
-        return false;
-      }
+    if (empresaId && Number(m.empresa_id) !== Number(empresaId)) {
+      return false;
     }
     return true;
   });
