@@ -82,5 +82,16 @@ export const messages = {
       vinculoObrigatorioImpacto: "Lançamentos com impacto financeiro devem estar vinculados a um turno (vínculo).",
       descricaoJaExiste: "Já existe um tipo de ocorrência com esta descrição."
     }
+  },
+  crm: {
+    erro: {
+      leadNaoEncontrado: "Lead não encontrado.",
+      motivoObrigatorio: "Informe o motivo para encerrar este lead.",
+      corpoInvalido: "Dados do formulário inválidos.",
+      responsavelNaoEncontrado: "Responsável não encontrado.",
+    },
+    historico: {
+      novoCadastroSite: "Lead enviou o formulário do site novamente.",
+    }
   }
 };

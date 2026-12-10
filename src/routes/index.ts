@@ -27,6 +27,9 @@ import contasPagarRoutes from "./contas-pagar.routes.js";
 import categoriaFinanceiraRoutes from "./categoria-financeira.routes.js";
 import ativMobWebhookRoutes from "./ativmob-webhook.routes.js";
 import { ATIVMOB_ROUTES } from "../constants/ativmob-webhook.enum.js";
+import { crmClienteRoutes, crmMotoboyRoutes } from "./crm.routes.js";
+import publicLeadsRoutes from "./public-leads.routes.js";
+import { CRM_ROUTES, PUBLIC_LEADS_ROUTES } from "../constants/crm.enum.js";
 
 const routes: FastifyPluginAsync = async (app: FastifyInstance) => {
   app.register(appUpdatesRoutes, { prefix: "/api/app" });
@@ -56,6 +59,9 @@ const routes: FastifyPluginAsync = async (app: FastifyInstance) => {
   app.register(contasPagarRoutes, { prefix: "/api/contas-pagar" });
   app.register(categoriaFinanceiraRoutes, { prefix: "/api/categorias-financeiras" });
   app.register(ativMobWebhookRoutes, { prefix: ATIVMOB_ROUTES.WEBHOOK });
+  app.register(publicLeadsRoutes, { prefix: PUBLIC_LEADS_ROUTES.PREFIX });
+  app.register(crmMotoboyRoutes, { prefix: CRM_ROUTES.MOTOBOYS });
+  app.register(crmClienteRoutes, { prefix: CRM_ROUTES.CLIENTES });
 };
 
 export default routes;

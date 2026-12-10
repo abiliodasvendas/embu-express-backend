@@ -1415,6 +1415,286 @@ export type Database = {
           },
         ]
       }
+      leads_clientes: {
+        Row: {
+          area: string | null
+          created_at: string
+          empresa: string
+          entregas_dia: string | null
+          id: string
+          motivo_perda: string | null
+          nome: string
+          observacoes: string | null
+          origem: string
+          proximo_contato_em: string | null
+          responsavel_id: string | null
+          segmento: string | null
+          status: string
+          telefone: string
+          telefone_normalizado: string
+          ultimo_envio_site_em: string | null
+          updated_at: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        Insert: {
+          area?: string | null
+          created_at?: string
+          empresa: string
+          entregas_dia?: string | null
+          id?: string
+          motivo_perda?: string | null
+          nome: string
+          observacoes?: string | null
+          origem?: string
+          proximo_contato_em?: string | null
+          responsavel_id?: string | null
+          segmento?: string | null
+          status?: string
+          telefone: string
+          telefone_normalizado: string
+          ultimo_envio_site_em?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          area?: string | null
+          created_at?: string
+          empresa?: string
+          entregas_dia?: string | null
+          id?: string
+          motivo_perda?: string | null
+          nome?: string
+          observacoes?: string | null
+          origem?: string
+          proximo_contato_em?: string | null
+          responsavel_id?: string | null
+          segmento?: string | null
+          status?: string
+          telefone?: string
+          telefone_normalizado?: string
+          ultimo_envio_site_em?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leads_clientes_responsavel"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads_clientes_historico: {
+        Row: {
+          created_at: string
+          id: string
+          lead_id: string
+          status_anterior: string | null
+          status_novo: string | null
+          texto: string | null
+          tipo: string
+          usuario_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lead_id: string
+          status_anterior?: string | null
+          status_novo?: string | null
+          texto?: string | null
+          tipo: string
+          usuario_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lead_id?: string
+          status_anterior?: string | null
+          status_novo?: string | null
+          texto?: string | null
+          tipo?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leads_clientes_historico_lead"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_leads_clientes_historico_usuario"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads_motoboys: {
+        Row: {
+          ano_moto: number | null
+          bairro: string | null
+          cidade: string | null
+          cidade_normalizada: string | null
+          cnh_em_dia: boolean | null
+          como_soube: string | null
+          created_at: string
+          doc_em_dia: boolean | null
+          id: string
+          idade: number | null
+          manutencao_em_dia: boolean | null
+          modelo_moto: string | null
+          motivo_descarte: string | null
+          moto_propria: string | null
+          nome: string
+          origem: string
+          proximo_contato_em: string | null
+          responsavel_id: string | null
+          status: string
+          telefone: string
+          telefone_normalizado: string
+          ultimo_envio_site_em: string | null
+          updated_at: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        Insert: {
+          ano_moto?: number | null
+          bairro?: string | null
+          cidade?: string | null
+          cidade_normalizada?: string | null
+          cnh_em_dia?: boolean | null
+          como_soube?: string | null
+          created_at?: string
+          doc_em_dia?: boolean | null
+          id?: string
+          idade?: number | null
+          manutencao_em_dia?: boolean | null
+          modelo_moto?: string | null
+          motivo_descarte?: string | null
+          moto_propria?: string | null
+          nome: string
+          origem?: string
+          proximo_contato_em?: string | null
+          responsavel_id?: string | null
+          status?: string
+          telefone: string
+          telefone_normalizado: string
+          ultimo_envio_site_em?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          ano_moto?: number | null
+          bairro?: string | null
+          cidade?: string | null
+          cidade_normalizada?: string | null
+          cnh_em_dia?: boolean | null
+          como_soube?: string | null
+          created_at?: string
+          doc_em_dia?: boolean | null
+          id?: string
+          idade?: number | null
+          manutencao_em_dia?: boolean | null
+          modelo_moto?: string | null
+          motivo_descarte?: string | null
+          moto_propria?: string | null
+          nome?: string
+          origem?: string
+          proximo_contato_em?: string | null
+          responsavel_id?: string | null
+          status?: string
+          telefone?: string
+          telefone_normalizado?: string
+          ultimo_envio_site_em?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leads_motoboys_responsavel"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads_motoboys_historico: {
+        Row: {
+          created_at: string
+          id: string
+          lead_id: string
+          status_anterior: string | null
+          status_novo: string | null
+          texto: string | null
+          tipo: string
+          usuario_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lead_id: string
+          status_anterior?: string | null
+          status_novo?: string | null
+          texto?: string | null
+          tipo: string
+          usuario_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lead_id?: string
+          status_anterior?: string | null
+          status_novo?: string | null
+          texto?: string | null
+          tipo?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_leads_motoboys_historico_lead"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads_motoboys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_leads_motoboys_historico_usuario"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lotes_pagamento: {
         Row: {
           conta_bancaria_origem_id: string

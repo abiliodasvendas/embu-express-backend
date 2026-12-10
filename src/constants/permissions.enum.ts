@@ -98,6 +98,14 @@ export const PERMISSIONS = {
     ANIVERSARIANTES: {
         VER: 'aniversariantes:ver',
     },
+    CRM_MOTOBOYS: {
+        VER: 'crm_motoboys:ver',
+        EDITAR: 'crm_motoboys:editar',
+    },
+    CRM_CLIENTES: {
+        VER: 'crm_clientes:ver',
+        EDITAR: 'crm_clientes:editar',
+    },
 } as const;
 
 export const ROLES = {

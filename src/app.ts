@@ -53,7 +53,9 @@ export async function createApp(): Promise<FastifyInstance> {
       "https://dev-embu-express.vercel.app",
       "https://localhost",
       "capacitor://localhost",
-      "http://localhost"
+      "http://localhost",
+      "https://embuexpress.com.br",
+      "https://www.embuexpress.com.br"
     ];
 
     const allowedOrigins = Array.from(new Set([...envOrigins, ...defaultOrigins]));
