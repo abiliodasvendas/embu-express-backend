@@ -3,7 +3,6 @@ import { ContaBancaria } from "../types/database.js";
 import { z } from "zod";
 import { contaBancariaSchema, updateContaBancariaSchema } from "../schemas/conta-bancaria.schema.js";
 import {
-  CATEGORIA_MOVIMENTACAO_AVULSA,
   STATUS_DESPESA,
   STATUS_FATURA,
   STATUS_FATURA_CONVENIO,
@@ -202,9 +201,7 @@ export const contaBancariaRepository = {
         .select("conta_bancaria_id, valor_alocado, data_recebimento, created_at"),
       supabaseAdmin
         .from("movimentacoes_avulsas")
-        .select("conta_bancaria_id, tipo_movimentacao, categoria, transferencia_par_id, valor, data_movimentacao, created_at")
-        .neq("categoria", CATEGORIA_MOVIMENTACAO_AVULSA.TRANSFERENCIA_ENTRE_CONTAS)
-        .is("transferencia_par_id", null),
+        .select("conta_bancaria_id, tipo_movimentacao, categoria, transferencia_par_id, valor, data_movimentacao, created_at"),
       supabaseAdmin
         .from("despesas_operacionais")
         .select("conta_bancaria_id, valor_pago, valor_previsto, status, data_pagamento, data_vencimento, created_at")

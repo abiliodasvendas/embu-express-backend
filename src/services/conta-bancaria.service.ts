@@ -5,7 +5,6 @@ import { contaBancariaSchema, updateContaBancariaSchema } from "../schemas/conta
 import { contaBancariaRepository } from "../repositories/conta-bancaria.repository.js";
 import { folhaContasPagarService } from "./folha-contas-pagar.service.js";
 import {
-  CATEGORIA_MOVIMENTACAO_AVULSA,
   STATUS_DESPESA,
   TIPO_MOVIMENTACAO_AVULSA,
 } from "../constants/financeiro.enum.js";
@@ -139,12 +138,6 @@ export const contaBancariaService = {
       });
 
       dados.movAvulsas.forEach((mov) => {
-        if (
-          mov.categoria === CATEGORIA_MOVIMENTACAO_AVULSA.TRANSFERENCIA_ENTRE_CONTAS ||
-          Boolean(mov.transferencia_par_id)
-        ) {
-          return;
-        }
         if (mov.conta_bancaria_id === conta.id) {
           const val = Number(mov.valor || 0);
           const isEntrada = mov.tipo_movimentacao === TIPO_MOVIMENTACAO_AVULSA.ENTRADA;
