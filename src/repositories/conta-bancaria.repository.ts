@@ -2,44 +2,9 @@ import { supabaseAdmin } from "../config/supabase.js";
 import { ContaBancaria } from "../types/database.js";
 import { z } from "zod";
 import { contaBancariaSchema, updateContaBancariaSchema } from "../schemas/conta-bancaria.schema.js";
-import {
-  STATUS_DESPESA,
-  STATUS_FATURA,
-  STATUS_FATURA_CONVENIO,
-} from "../constants/financeiro.enum.js";
-import { buscarTodasAsLinhas } from "../utils/supabase-paginacao.helper.js";
 
 type CreateContaBancariaDTO = z.infer<typeof contaBancariaSchema>;
 type UpdateContaBancariaDTO = z.infer<typeof updateContaBancariaSchema>;
-
-export interface PendenciasParaPrevisao {
-  faturasClientesPendentes: Array<{
-    empresa_id: number;
-    valor_faturado: number;
-    valor_pago: number | null;
-    status: string;
-    mes_competencia?: number | null;
-    ano_competencia?: number | null;
-  }>;
-  despesasPendentes: Array<{
-    conta_bancaria_id: string | null;
-    empresa_id: number;
-    valor_previsto: number;
-    valor_pago: number | null;
-    status: string;
-    mes_competencia?: number | null;
-    ano_competencia?: number | null;
-  }>;
-  conveniosPendentes: Array<{
-    conta_bancaria_id: string | null;
-    empresa_id: number | null;
-    valor_total_fatura: number;
-    valor_pago: number | null;
-    status: string;
-    mes_competencia?: number | null;
-    ano_competencia?: number | null;
-  }>;
-}
 
 export const contaBancariaRepository = {
   async list(empresaId?: number): Promise<ContaBancaria[]> {
@@ -137,39 +102,5 @@ export const contaBancariaRepository = {
       .eq("id", id);
 
     if (error) throw error;
-  },
-
-  async getPendenciasParaPrevisao(): Promise<PendenciasParaPrevisao> {
-    const [faturasClientesPendentes, despesasPendentes, conveniosPendentes] = await Promise.all([
-      buscarTodasAsLinhas<PendenciasParaPrevisao["faturasClientesPendentes"][number]>((inicio, fim) =>
-        supabaseAdmin
-          .from("faturas_clientes")
-          .select("empresa_id, valor_faturado, valor_pago, status, mes_competencia, ano_competencia")
-          .neq("status", STATUS_FATURA.LIQUIDADA)
-          .neq("status", STATUS_FATURA.CANCELADA)
-          .order("id")
-          .range(inicio, fim)
-      ),
-      buscarTodasAsLinhas<PendenciasParaPrevisao["despesasPendentes"][number]>((inicio, fim) =>
-        supabaseAdmin
-          .from("despesas_operacionais")
-          .select("conta_bancaria_id, empresa_id, valor_previsto, valor_pago, status, mes_competencia, ano_competencia")
-          .neq("status", STATUS_DESPESA.PAGO)
-          .neq("status", STATUS_DESPESA.CANCELADO)
-          .order("id")
-          .range(inicio, fim)
-      ),
-      buscarTodasAsLinhas<PendenciasParaPrevisao["conveniosPendentes"][number]>((inicio, fim) =>
-        supabaseAdmin
-          .from("faturas_fornecedores_convenios")
-          .select("conta_bancaria_id, empresa_id, valor_total_fatura, valor_pago, status, mes_competencia, ano_competencia")
-          .neq("status", STATUS_FATURA_CONVENIO.PAGA)
-          .neq("status", STATUS_FATURA_CONVENIO.CANCELADA)
-          .order("id")
-          .range(inicio, fim)
-      ),
-    ]);
-
-    return { faturasClientesPendentes, despesasPendentes, conveniosPendentes };
   },
 };

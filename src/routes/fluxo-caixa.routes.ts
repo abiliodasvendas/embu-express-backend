@@ -9,11 +9,6 @@ const fluxoCaixaRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     { preHandler: [verifyPermissao(PERMISSIONS.FLUXO_CAIXA.VER)] },
     fluxoCaixaController.get
   );
-  app.post(
-    "/saldo-inicial",
-    { preHandler: [verifyPermissao(PERMISSIONS.FLUXO_CAIXA.EDITAR)] },
-    fluxoCaixaController.setSaldoInicial
-  );
 };
 
 export default fluxoCaixaRoutes;

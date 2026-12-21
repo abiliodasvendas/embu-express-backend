@@ -31,6 +31,17 @@ export const contaBancariaController = {
     return reply.send(result);
   },
 
+  async getResumoCaixa(request: FastifyRequest, reply: FastifyReply) {
+    const { empresa_id, mes, ano } = z.object({
+      empresa_id: z.coerce.number().optional(),
+      mes: z.coerce.number().int().min(1).max(12).optional(),
+      ano: z.coerce.number().int().min(2020).max(2100).optional(),
+    }).parse(request.query);
+
+    const result = await contaBancariaService.getResumoCaixa(empresa_id, mes, ano);
+    return reply.send(result);
+  },
+
   async list(request: FastifyRequest, reply: FastifyReply) {
     const { empresa_id } = z.object({
       empresa_id: z.coerce.number().optional(),

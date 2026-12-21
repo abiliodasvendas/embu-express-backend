@@ -25,7 +25,7 @@ export interface MovimentacaoContaBancaria {
   origem_label: string;
   descricao: string;
   valor: number;
-  is_transferencia: boolean;
+  is_transferencia_interna: boolean;
   movimentacao_avulsa_id: string | null;
 }
 
@@ -40,7 +40,7 @@ export interface ResumoMovimentacoesPeriodo {
   movimentacoes_periodo: MovimentacaoContaBancaria[];
 }
 
-type MovimentacaoBase = Omit<MovimentacaoContaBancaria, "is_transferencia" | "movimentacao_avulsa_id">;
+type MovimentacaoBase = Omit<MovimentacaoContaBancaria, "is_transferencia_interna" | "movimentacao_avulsa_id">;
 
 export const arredondarMoeda = (valor: number): number => parseFloat(valor.toFixed(2));
 
@@ -71,7 +71,7 @@ function formatarReferencia(mes?: number | null, ano?: number | null): string {
 }
 
 function criarMovimentacao(base: MovimentacaoBase): MovimentacaoContaBancaria {
-  return { ...base, valor: arredondarMoeda(base.valor), is_transferencia: false, movimentacao_avulsa_id: null };
+  return { ...base, valor: arredondarMoeda(base.valor), is_transferencia_interna: false, movimentacao_avulsa_id: null };
 }
 
 export function montarMovimentacoesContaBancaria(
@@ -80,6 +80,7 @@ export function montarMovimentacoesContaBancaria(
   dataFallback: string
 ): MovimentacaoContaBancaria[] {
   const movimentacoes: MovimentacaoContaBancaria[] = [];
+  const idsAvulsasNoEscopo = new Set(dados.movAvulsas.map((mov) => mov.id));
 
   for (const rec of dados.recebimentos) {
     const fatura = unwrapSingle(rec.fatura);
@@ -107,6 +108,8 @@ export function montarMovimentacoesContaBancaria(
     const isEntrada = mov.tipo_movimentacao === TIPO_MOVIMENTACAO_AVULSA.ENTRADA;
     const isTransferencia =
       mov.categoria === CATEGORIA_MOVIMENTACAO_AVULSA.TRANSFERENCIA_ENTRE_CONTAS || Boolean(mov.transferencia_par_id);
+    const isTransferenciaInterna =
+      isTransferencia && (!mov.transferencia_par_id || idsAvulsasNoEscopo.has(mov.transferencia_par_id));
     const data = primeiraData([mov.data_movimentacao, mov.created_at], dataFallback);
     const origemAvulsa = isEntrada ? ORIGEM_EXTRATO_BANCARIO.ENTRADA_AVULSA : ORIGEM_EXTRATO_BANCARIO.SAIDA_AVULSA;
 
@@ -124,7 +127,7 @@ export function montarMovimentacoesContaBancaria(
         descricao: mov.descricao,
         valor: Number(mov.valor || 0),
       }),
-      is_transferencia: isTransferencia,
+      is_transferencia_interna: isTransferenciaInterna,
       movimentacao_avulsa_id: mov.id,
     });
   }
@@ -236,10 +239,10 @@ export function resumirMovimentacoesPeriodo(
     movimentacoesPeriodo.push(mov);
     if (isEntrada) {
       totalEntradas += mov.valor;
-      if (mov.is_transferencia) transferenciasEntrada += mov.valor;
+      if (mov.is_transferencia_interna) transferenciasEntrada += mov.valor;
     } else {
       totalSaidas += mov.valor;
-      if (mov.is_transferencia) transferenciasSaida += mov.valor;
+      if (mov.is_transferencia_interna) transferenciasSaida += mov.valor;
     }
   }
 

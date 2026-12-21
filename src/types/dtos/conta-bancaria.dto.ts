@@ -11,3 +11,14 @@ export interface ContaBancariaComSaldoDTO extends ContaBancaria {
   total_transferencias_saida: number;
   total_transacoes: number;
 }
+
+export interface ResumoCaixaContasDTO {
+  total_contas: number;
+  saldo_inicio_mes: number;
+  saldo_atual: number;
+  entrou_no_mes: number;
+  saiu_no_mes: number;
+  falta_receber: number;
+  falta_pagar: number;
+  saldo_previsto_fim_mes: number;
+}

@@ -1,18 +1,11 @@
 import { AppError } from "../errors/AppError.js";
 import { ContaBancaria } from "../types/database.js";
-import { ContaBancariaComSaldoDTO } from "../types/dtos/conta-bancaria.dto.js";
+import { ContaBancariaComSaldoDTO, ResumoCaixaContasDTO } from "../types/dtos/conta-bancaria.dto.js";
 import { z } from "zod";
 import { contaBancariaSchema, updateContaBancariaSchema } from "../schemas/conta-bancaria.schema.js";
 import { contaBancariaRepository } from "../repositories/conta-bancaria.repository.js";
-import { folhaContasPagarService } from "./folha-contas-pagar.service.js";
-import { extratoBancarioRepository } from "../repositories/extrato-bancario.repository.js";
-import {
-  arredondarMoeda,
-  getPeriodoMensal,
-  montarMovimentacoesContaBancaria,
-  resumirMovimentacoesPeriodo,
-} from "../utils/movimentacao-conta-bancaria.helper.js";
-import { calcularPrevisaoConta, mapearContaPadraoPorEmpresa } from "../utils/previsao-conta-bancaria.helper.js";
+import { caixaService } from "./caixa.service.js";
+import { arredondarMoeda } from "../utils/movimentacao-conta-bancaria.helper.js";
 
 type CreateContaBancariaDTO = z.infer<typeof contaBancariaSchema>;
 type UpdateContaBancariaDTO = z.infer<typeof updateContaBancariaSchema>;
@@ -76,47 +69,46 @@ export const contaBancariaService = {
   },
 
   async listComSaldos(empresaId?: number, mes?: number, ano?: number): Promise<ContaBancariaComSaldoDTO[]> {
-    const contas = await contaBancariaRepository.list(empresaId);
-    if (!contas || contas.length === 0) return [];
+    const posicao = await caixaService.getPosicaoCaixa(
+      mes || new Date().getMonth() + 1,
+      ano || new Date().getFullYear(),
+      empresaId
+    );
 
-    const mesAlvo = mes || new Date().getMonth() + 1;
-    const anoAlvo = ano || new Date().getFullYear();
-    const periodo = getPeriodoMensal(mesAlvo, anoAlvo);
-
-    const [dadosRealizados, pendencias, itensColaboradores] = await Promise.all([
-      extratoBancarioRepository.getMovimentacoesRealizadas(contas.map((c) => c.id)),
-      contaBancariaRepository.getPendenciasParaPrevisao(),
-      folhaContasPagarService.listarItensColaboradoresParaContasPagar(mesAlvo, anoAlvo, empresaId),
-    ]);
-
-    const movimentacoes = montarMovimentacoesContaBancaria(dadosRealizados, new Map(), periodo.dataInicio);
-    const contextoPrevisao = {
-      mes: mesAlvo,
-      ano: anoAlvo,
-      pendencias,
-      itensColaboradores,
-      contaPadraoPorEmpresa: mapearContaPadraoPorEmpresa(contas),
-    };
-
-    return contas.map((conta) => {
-      const resumo = resumirMovimentacoesPeriodo(
-        movimentacoes.filter((mov) => mov.conta_bancaria_id === conta.id),
-        periodo
-      );
-      const previsao = calcularPrevisaoConta(conta, contextoPrevisao);
-
+    return posicao.contas.map((conta) => {
+      const resumo = caixaService.resumirPosicaoCaixa(posicao, conta.id);
       return {
         ...conta,
         saldo_atual: resumo.saldo_final,
-        saldo_projetado: arredondarMoeda(resumo.saldo_final + previsao.entradas_previstas - previsao.saidas_previstas),
+        saldo_projetado: resumo.saldo_previsto_fim_mes,
         total_entradas_realizadas: resumo.total_entradas,
         total_saidas_realizadas: resumo.total_saidas,
-        total_entradas_previstas: previsao.entradas_previstas,
-        total_saidas_previstas: previsao.saidas_previstas,
+        total_entradas_previstas: resumo.falta_receber,
+        total_saidas_previstas: resumo.falta_pagar,
         total_transferencias_entrada: resumo.total_transferencias_entrada,
         total_transferencias_saida: resumo.total_transferencias_saida,
         total_transacoes: resumo.movimentacoes_periodo.length,
       };
     });
+  },
+
+  async getResumoCaixa(empresaId?: number, mes?: number, ano?: number): Promise<ResumoCaixaContasDTO> {
+    const posicao = await caixaService.getPosicaoCaixa(
+      mes || new Date().getMonth() + 1,
+      ano || new Date().getFullYear(),
+      empresaId
+    );
+    const resumo = caixaService.resumirPosicaoCaixa(posicao);
+
+    return {
+      total_contas: posicao.contas.length,
+      saldo_inicio_mes: resumo.saldo_anterior,
+      saldo_atual: resumo.saldo_final,
+      entrou_no_mes: arredondarMoeda(resumo.total_entradas - resumo.total_transferencias_entrada),
+      saiu_no_mes: arredondarMoeda(resumo.total_saidas - resumo.total_transferencias_saida),
+      falta_receber: resumo.falta_receber,
+      falta_pagar: resumo.falta_pagar,
+      saldo_previsto_fim_mes: resumo.saldo_previsto_fim_mes,
+    };
   },
 };

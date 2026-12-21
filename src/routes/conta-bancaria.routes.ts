@@ -28,6 +28,11 @@ const contaBancariaRoutes: FastifyPluginAsync = async (app: FastifyInstance) => 
     contaBancariaController.listComSaldos
   );
   app.get(
+    "/resumo-caixa",
+    { preHandler: [verifyPermissao(PERMISSIONS.CONTAS_BANCARIAS.VER)] },
+    contaBancariaController.getResumoCaixa
+  );
+  app.get(
     "/:id/extrato",
     { preHandler: [verifyPermissao(PERMISSIONS.CONTAS_BANCARIAS.VER)] },
     contaBancariaController.getExtrato
