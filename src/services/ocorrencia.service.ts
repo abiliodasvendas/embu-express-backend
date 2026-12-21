@@ -142,6 +142,12 @@ export const ocorrenciaService = {
             query = query.eq("tipo_id", filtros.tipo_id);
         }
 
+        if (filtros?.impacto_financeiro === true) {
+            query = query.eq("impacto_financeiro", true);
+        } else if (filtros?.impacto_financeiro === false) {
+            query = query.not("impacto_financeiro", "is", true);
+        }
+
         const { data, error } = await query;
         if (error) throw error;
         return (data || []).map(formatOcorrencia);

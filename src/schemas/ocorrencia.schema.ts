@@ -30,4 +30,8 @@ export const listOcorrenciaSchema = z.object({
   data_fim: z.string().optional(),
   searchTerm: z.string().optional(),
   tipo_id: z.string().transform(Number).optional(),
+  impacto_financeiro: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional(),
 });
