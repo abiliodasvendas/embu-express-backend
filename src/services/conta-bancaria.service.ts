@@ -5,6 +5,7 @@ import { contaBancariaSchema, updateContaBancariaSchema } from "../schemas/conta
 import { contaBancariaRepository } from "../repositories/conta-bancaria.repository.js";
 import { folhaContasPagarService } from "./folha-contas-pagar.service.js";
 import {
+  CATEGORIA_MOVIMENTACAO_AVULSA,
   STATUS_DESPESA,
   TIPO_MOVIMENTACAO_AVULSA,
 } from "../constants/financeiro.enum.js";
@@ -103,6 +104,8 @@ export const contaBancariaService = {
       let totalEntradas = 0;
       let totalSaidas = 0;
       let totalTransacoes = 0;
+      let transferenciasEntrada = 0;
+      let transferenciasSaida = 0;
 
       const registrarMovimento = (
         valor: number,
@@ -146,6 +149,17 @@ export const contaBancariaService = {
             extractDateOnly(mov.created_at) ||
             dataInicioMes;
           registrarMovimento(val, isEntrada, dataStr);
+
+          const isTransferencia =
+            mov.categoria === CATEGORIA_MOVIMENTACAO_AVULSA.TRANSFERENCIA_ENTRE_CONTAS ||
+            Boolean(mov.transferencia_par_id);
+          if (isTransferencia && val > 0 && dataStr >= dataInicioMes && dataStr <= dataFimMes) {
+            if (isEntrada) {
+              transferenciasEntrada += val;
+            } else {
+              transferenciasSaida += val;
+            }
+          }
         }
       });
 
@@ -281,6 +295,8 @@ export const contaBancariaService = {
         total_entradas_previstas: parseFloat(entradasPrevistas.toFixed(2)),
         total_saidas_previstas: parseFloat(saidasPrevistas.toFixed(2)),
         total_transacoes: totalTransacoes,
+        total_transferencias_entrada: parseFloat(transferenciasEntrada.toFixed(2)),
+        total_transferencias_saida: parseFloat(transferenciasSaida.toFixed(2)),
       };
     });
   },
