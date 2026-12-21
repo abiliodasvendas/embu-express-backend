@@ -50,6 +50,17 @@ export const despesaRepository = {
     return (data || []) as DespesaOperacional[];
   },
 
+  async listSerieRecorrencia(masterId: string): Promise<DespesaOperacional[]> {
+    const { data, error } = await supabaseAdmin
+      .from("despesas_operacionais")
+      .select("*")
+      .or(`id.eq.${masterId},recorrencia_origem_id.eq.${masterId}`)
+      .neq("status", STATUS_DESPESA.CANCELADO);
+
+    if (error) throw error;
+    return (data || []) as DespesaOperacional[];
+  },
+
   async getById(id: string): Promise<DespesaOperacional | null> {
     const { data, error } = await supabaseAdmin
       .from("despesas_operacionais")

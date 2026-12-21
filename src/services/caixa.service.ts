@@ -23,6 +23,7 @@ import {
   totalizarPendencias,
   vincularPendenciasAsContas,
 } from "../utils/pendencia-caixa.helper.js";
+import { IndicadoresCaixaDTO } from "../types/dtos/caixa.dto.js";
 
 export interface PosicaoCaixa {
   periodo: PeriodoMensal;
@@ -83,6 +84,22 @@ export const caixaService = {
         contas
       ),
       shareHolding: shareEmpresa,
+    };
+  },
+
+  montarIndicadoresCaixa(resumo: ResumoCaixa): IndicadoresCaixaDTO {
+    const entrouNoMes = arredondarMoeda(resumo.total_entradas - resumo.total_transferencias_entrada);
+    const saiuNoMes = arredondarMoeda(resumo.total_saidas - resumo.total_transferencias_saida);
+
+    return {
+      saldo_inicio_mes: resumo.saldo_anterior,
+      saldo_atual: resumo.saldo_final,
+      entrou_no_mes: entrouNoMes,
+      saiu_no_mes: saiuNoMes,
+      resultado_do_mes: arredondarMoeda(entrouNoMes - saiuNoMes),
+      falta_receber: resumo.falta_receber,
+      falta_pagar: resumo.falta_pagar,
+      saldo_previsto_fim_mes: resumo.saldo_previsto_fim_mes,
     };
   },
 

@@ -6,6 +6,56 @@ import { z } from "zod";
 
 type CreateDespesaDTO = z.infer<typeof despesaOperacionalSchema>;
 
+const CAMPOS_EDITAVEIS_DESPESA: ReadonlyArray<keyof DespesaOperacional> = [
+  "empresa_id",
+  "conta_bancaria_id",
+  "categoria",
+  "descricao",
+  "mes_competencia",
+  "ano_competencia",
+  "valor_previsto",
+  "valor_pago",
+  "data_vencimento",
+  "data_pagamento",
+  "status",
+  "is_holding",
+  "dia_vencimento_base",
+  "lote_pagamento_id",
+];
+
+export function filtrarCamposEditaveisDespesa(payload: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(payload).filter(
+      ([campo, valor]) => valor !== undefined && (CAMPOS_EDITAVEIS_DESPESA as ReadonlyArray<string>).includes(campo)
+    )
+  );
+}
+
+function competenciaComoNumero(ano: number, mes: number): number {
+  return ano * 12 + mes;
+}
+
+export function contaBancariaMaisRecenteDaRecorrencia(
+  master: DespesaOperacional,
+  serie: DespesaOperacional[],
+  mes: number,
+  ano: number
+): Pick<DespesaOperacional, "conta_bancaria_id" | "conta_bancaria"> {
+  const alvo = competenciaComoNumero(ano, mes);
+  const maisRecente = serie
+    .filter((item) => item.id === master.id || item.recorrencia_origem_id === master.id)
+    .filter((item) => competenciaComoNumero(item.ano_competencia, item.mes_competencia) < alvo)
+    .reduce(
+      (modelo, item) =>
+        competenciaComoNumero(item.ano_competencia, item.mes_competencia) >
+        competenciaComoNumero(modelo.ano_competencia, modelo.mes_competencia)
+          ? item
+          : modelo,
+      master
+    );
+  return { conta_bancaria_id: maisRecente.conta_bancaria_id || null, conta_bancaria: maisRecente.conta_bancaria };
+}
+
 export function addMonthsFinancial(dateStr: string, monthsToAdd: number): string {
   if (monthsToAdd === 0) return dateStr;
   const [yearStr, monthStr, dayStr] = dateStr.split("-");
@@ -21,6 +71,7 @@ export function addMonthsFinancial(dateStr: string, monthsToAdd: number): string
 
 export function montarPayloadMaterializacaoDespesa(
   master: DespesaOperacional,
+  contaBancariaId: string | null,
   mes: number,
   ano: number,
   overrides?: Partial<DespesaOperacional>,
@@ -41,6 +92,7 @@ export function montarPayloadMaterializacaoDespesa(
 
   return {
     empresa_id: master.empresa_id,
+    conta_bancaria_id: contaBancariaId,
     categoria: master.categoria,
     descricao: master.descricao,
     mes_competencia: mes,
@@ -61,6 +113,7 @@ export function montarPayloadMaterializacaoDespesa(
 
 export function gerarProjecoesDespesasRecorrentes(
   recorrentes: DespesaOperacional[],
+  serieCompleta: DespesaOperacional[],
   reais: DespesaOperacional[],
   mes: number,
   ano: number
@@ -84,6 +137,7 @@ export function gerarProjecoesDespesasRecorrentes(
       continue;
     }
 
+    const contaMaisRecente = contaBancariaMaisRecenteDaRecorrencia(rec, serieCompleta, mes, ano);
     const diaOriginal =
       rec.dia_vencimento_base || Number(rec.data_vencimento.split("-")[2]) || 10;
     const ultimoDiaDoMes = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
@@ -93,6 +147,7 @@ export function gerarProjecoesDespesasRecorrentes(
     projecoes.push({
       id: `prev_desp_${rec.id}_${mes}_${ano}`,
       empresa_id: rec.empresa_id,
+      conta_bancaria_id: contaMaisRecente.conta_bancaria_id,
       categoria: rec.categoria,
       descricao: rec.descricao,
       mes_competencia: mes,
@@ -111,6 +166,7 @@ export function gerarProjecoesDespesasRecorrentes(
       dia_vencimento_base: diaOriginal,
       is_previsao: true,
       empresa: rec.empresa,
+      conta_bancaria: contaMaisRecente.conta_bancaria,
     });
   }
 

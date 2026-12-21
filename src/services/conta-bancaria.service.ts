@@ -5,7 +5,6 @@ import { z } from "zod";
 import { contaBancariaSchema, updateContaBancariaSchema } from "../schemas/conta-bancaria.schema.js";
 import { contaBancariaRepository } from "../repositories/conta-bancaria.repository.js";
 import { caixaService } from "./caixa.service.js";
-import { arredondarMoeda } from "../utils/movimentacao-conta-bancaria.helper.js";
 
 type CreateContaBancariaDTO = z.infer<typeof contaBancariaSchema>;
 type UpdateContaBancariaDTO = z.infer<typeof updateContaBancariaSchema>;
@@ -102,13 +101,7 @@ export const contaBancariaService = {
 
     return {
       total_contas: posicao.contas.length,
-      saldo_inicio_mes: resumo.saldo_anterior,
-      saldo_atual: resumo.saldo_final,
-      entrou_no_mes: arredondarMoeda(resumo.total_entradas - resumo.total_transferencias_entrada),
-      saiu_no_mes: arredondarMoeda(resumo.total_saidas - resumo.total_transferencias_saida),
-      falta_receber: resumo.falta_receber,
-      falta_pagar: resumo.falta_pagar,
-      saldo_previsto_fim_mes: resumo.saldo_previsto_fim_mes,
+      ...caixaService.montarIndicadoresCaixa(resumo),
     };
   },
 };

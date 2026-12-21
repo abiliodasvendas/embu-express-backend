@@ -9,6 +9,8 @@ import {
   gerarProjecoesDespesasRecorrentes,
   montarParcelasDespesa,
   montarPayloadMaterializacaoDespesa,
+  contaBancariaMaisRecenteDaRecorrencia,
+  filtrarCamposEditaveisDespesa,
 } from "../utils/despesa-recorrencia.helper.js";
 
 type CreateDespesaDTO = z.infer<typeof despesaOperacionalSchema>;
@@ -30,7 +32,9 @@ export const despesaService = {
       throw new AppError("Despesa recorrente de origem não encontrada", 404);
     }
 
-    const record = montarPayloadMaterializacaoDespesa(master, mes, ano, overrides, criadoPor);
+    const serie = await despesaRepository.listSerieRecorrencia(master.id);
+    const { conta_bancaria_id } = contaBancariaMaisRecenteDaRecorrencia(master, serie, mes, ano);
+    const record = montarPayloadMaterializacaoDespesa(master, conta_bancaria_id ?? null, mes, ano, overrides, criadoPor);
     return despesaRepository.insert(record);
   },
 
@@ -59,7 +63,7 @@ export const despesaService = {
       return reais;
     }
 
-    const projecoes = gerarProjecoesDespesasRecorrentes(recorrentes, reais, mes, ano);
+    const projecoes = gerarProjecoesDespesasRecorrentes(recorrentes, recorrentesBrutas, reais, mes, ano);
     const combinado = [...reais, ...projecoes];
     combinado.sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento));
     return combinado;
@@ -124,7 +128,7 @@ export const despesaService = {
 
   async update(id: string, data: UpdateDespesaDTO): Promise<DespesaOperacional> {
     const { escopo = DESPESA_ESCOPO_ACAO.UNICA, ...payloadClean } = data;
-    const normalizedPayload: Record<string, unknown> = { ...payloadClean };
+    const normalizedPayload = filtrarCamposEditaveisDespesa(payloadClean);
 
     if (
       normalizedPayload.status &&

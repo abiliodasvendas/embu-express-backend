@@ -41,20 +41,11 @@ export const fluxoCaixaService = {
       configuracaoService.getConfiguracao(CONFIG_CHAVE_FINANCEIRO.DIA_DESEMBOLSO_VALES),
     ]);
 
-    const entradasRealizadas = arredondarMoeda(resumo.total_entradas - resumo.total_transferencias_entrada);
-    const saidasRealizadas = arredondarMoeda(resumo.total_saidas - resumo.total_transferencias_saida);
-
     return {
       periodo: { mes, ano },
       empresa_id: empresaId || null,
-      saldo_inicial: resumo.saldo_anterior,
+      indicadores: caixaService.montarIndicadoresCaixa(resumo),
       saldo_retido_convenios: saldoRetidoConvenios,
-      total_entradas_realizadas: entradasRealizadas,
-      total_saidas_realizadas: saidasRealizadas,
-      total_entradas_projetadas: arredondarMoeda(entradasRealizadas + resumo.falta_receber),
-      total_saidas_projetadas: arredondarMoeda(saidasRealizadas + resumo.falta_pagar),
-      saldo_final_realizado: resumo.saldo_final,
-      saldo_final_projetado: resumo.saldo_previsto_fim_mes,
       curva_diaria: montarCurvaDiariaCaixa(posicao, resumo.saldo_anterior, toLocalDateString()),
       config_dias: {
         dia_salarios: resolverDiaConfigurado(configSalarios?.valor, DIA_DESEMBOLSO_SALARIOS_PADRAO, ultimoDiaMes),
