@@ -1,7 +1,9 @@
 import { supabaseAdmin } from "../config/supabase.js";
 import { STATUS_DESPESA } from "../constants/financeiro.enum.js";
+import { buscarTodasAsLinhas } from "../utils/supabase-paginacao.helper.js";
 
 export interface RecebimentoExtratoRow {
+  conta_bancaria_id: string;
   id: string;
   data_recebimento: string;
   valor_alocado: number;
@@ -25,6 +27,8 @@ export interface RecebimentoExtratoRow {
 }
 
 export interface MovimentacaoAvulsaExtratoRow {
+  conta_bancaria_id: string;
+  transferencia_par_id: string | null;
   id: string;
   tipo_movimentacao: string;
   categoria: string;
@@ -35,6 +39,7 @@ export interface MovimentacaoAvulsaExtratoRow {
 }
 
 export interface DespesaPagaExtratoRow {
+  conta_bancaria_id: string;
   id: string;
   categoria: string;
   descricao: string;
@@ -47,6 +52,7 @@ export interface DespesaPagaExtratoRow {
 }
 
 export interface PagamentoConvenioExtratoRow {
+  conta_bancaria_id: string;
   id: string;
   data_pagamento: string;
   valor_pago: number;
@@ -66,6 +72,7 @@ export interface PagamentoConvenioExtratoRow {
 }
 
 export interface AdiantamentoExtratoRow {
+  conta_bancaria_id: string;
   id: number;
   mes: number;
   ano: number;
@@ -77,6 +84,7 @@ export interface AdiantamentoExtratoRow {
 }
 
 export interface SalarioExtratoRow {
+  conta_bancaria_id: string;
   id: number;
   mes: number;
   ano: number;
@@ -96,63 +104,85 @@ export interface MovimentacoesContaExtrato {
 }
 
 export const extratoBancarioRepository = {
-  async getMovimentacoesConta(contaId: string): Promise<MovimentacoesContaExtrato> {
-    const [
-      recebimentosRes,
-      movAvulsasRes,
-      despesasPagasRes,
-      pagamentosConveniosRes,
-      adiantamentosRes,
-      salariosRes,
-    ] = await Promise.all([
-      supabaseAdmin
-        .from("fatura_recebimentos")
-        .select(
-          "id, data_recebimento, valor_alocado, observacao, created_at, fatura:faturas_clientes(id, numero_os, mes_competencia, ano_competencia, cliente:clientes(nome_fantasia), unidade:unidades_cliente(nome_unidade))"
-        )
-        .eq("conta_bancaria_id", contaId),
-      supabaseAdmin
-        .from("movimentacoes_avulsas")
-        .select(
-          "id, tipo_movimentacao, categoria, descricao, valor, data_movimentacao, created_at"
-        )
-        .eq("conta_bancaria_id", contaId),
-      supabaseAdmin
-        .from("despesas_operacionais")
-        .select(
-          "id, categoria, descricao, valor_previsto, valor_pago, data_pagamento, data_vencimento, status, created_at"
-        )
-        .eq("conta_bancaria_id", contaId)
-        .neq("status", STATUS_DESPESA.CANCELADO)
-        .or(`status.eq.${STATUS_DESPESA.PAGO},valor_pago.gt.0`),
-      supabaseAdmin
-        .from("faturas_fornecedores_pagamentos")
-        .select(
-          "id, data_pagamento, valor_pago, observacao, created_at, fatura:faturas_fornecedores_convenios(id, mes_competencia, ano_competencia, convenio:convenios(nome))"
-        )
-        .eq("conta_bancaria_id", contaId),
-      supabaseAdmin
-        .from("confirmacoes_adiantamento")
-        .select(
-          "id, mes, ano, valor, data_pagamento, data_confirmacao, created_at, usuario:usuarios!confirmacoes_adiantamento_colaborador_id_fkey(nome_completo)"
-        )
-        .eq("conta_bancaria_id", contaId),
-      supabaseAdmin
-        .from("fechamentos_financeiros")
-        .select(
-          "id, mes, ano, saldo_final, data_pagamento, created_at, usuario:usuarios!fk_fechamento_colaborador(nome_completo)"
-        )
-        .eq("conta_bancaria_id", contaId)
-        .eq("pago", true),
-    ]);
+  async getMovimentacoesRealizadas(contaIds: string[]): Promise<MovimentacoesContaExtrato> {
+    if (contaIds.length === 0) {
+      return {
+        recebimentos: [],
+        movAvulsas: [],
+        despesasPagas: [],
+        pagamentosConvenios: [],
+        adiantamentos: [],
+        salarios: [],
+      };
+    }
 
-    return {
-      recebimentos: (recebimentosRes.data || []) as unknown as RecebimentoExtratoRow[],
-      movAvulsas: (movAvulsasRes.data || []) as unknown as MovimentacaoAvulsaExtratoRow[],
-      despesasPagas: (despesasPagasRes.data || []) as unknown as DespesaPagaExtratoRow[],
-      pagamentosConvenios: (pagamentosConveniosRes.data || []) as unknown as PagamentoConvenioExtratoRow[],
-      adiantamentos: (adiantamentosRes.data || []) as unknown as AdiantamentoExtratoRow[],
-      salarios: (salariosRes.data || []) as unknown as SalarioExtratoRow[],
-    };
+    const [recebimentos, movAvulsas, despesasPagas, pagamentosConvenios, adiantamentos, salarios] =
+      await Promise.all([
+        buscarTodasAsLinhas<RecebimentoExtratoRow>((inicio, fim) =>
+          supabaseAdmin
+            .from("fatura_recebimentos")
+            .select(
+              "id, conta_bancaria_id, data_recebimento, valor_alocado, observacao, created_at, fatura:faturas_clientes(id, numero_os, mes_competencia, ano_competencia, cliente:clientes(nome_fantasia), unidade:unidades_cliente(nome_unidade))"
+            )
+            .in("conta_bancaria_id", contaIds)
+            .order("id")
+            .range(inicio, fim)
+        ),
+        buscarTodasAsLinhas<MovimentacaoAvulsaExtratoRow>((inicio, fim) =>
+          supabaseAdmin
+            .from("movimentacoes_avulsas")
+            .select(
+              "id, conta_bancaria_id, tipo_movimentacao, categoria, transferencia_par_id, descricao, valor, data_movimentacao, created_at"
+            )
+            .in("conta_bancaria_id", contaIds)
+            .order("id")
+            .range(inicio, fim)
+        ),
+        buscarTodasAsLinhas<DespesaPagaExtratoRow>((inicio, fim) =>
+          supabaseAdmin
+            .from("despesas_operacionais")
+            .select(
+              "id, conta_bancaria_id, categoria, descricao, valor_previsto, valor_pago, data_pagamento, data_vencimento, status, created_at"
+            )
+            .in("conta_bancaria_id", contaIds)
+            .neq("status", STATUS_DESPESA.CANCELADO)
+            .or(`status.eq.${STATUS_DESPESA.PAGO},valor_pago.gt.0`)
+            .order("id")
+            .range(inicio, fim)
+        ),
+        buscarTodasAsLinhas<PagamentoConvenioExtratoRow>((inicio, fim) =>
+          supabaseAdmin
+            .from("faturas_fornecedores_pagamentos")
+            .select(
+              "id, conta_bancaria_id, data_pagamento, valor_pago, observacao, created_at, fatura:faturas_fornecedores_convenios(id, mes_competencia, ano_competencia, convenio:convenios(nome))"
+            )
+            .in("conta_bancaria_id", contaIds)
+            .order("id")
+            .range(inicio, fim)
+        ),
+        buscarTodasAsLinhas<AdiantamentoExtratoRow>((inicio, fim) =>
+          supabaseAdmin
+            .from("confirmacoes_adiantamento")
+            .select(
+              "id, conta_bancaria_id, mes, ano, valor, data_pagamento, data_confirmacao, created_at, usuario:usuarios!confirmacoes_adiantamento_colaborador_id_fkey(nome_completo)"
+            )
+            .in("conta_bancaria_id", contaIds)
+            .order("id")
+            .range(inicio, fim)
+        ),
+        buscarTodasAsLinhas<SalarioExtratoRow>((inicio, fim) =>
+          supabaseAdmin
+            .from("fechamentos_financeiros")
+            .select(
+              "id, conta_bancaria_id, mes, ano, saldo_final, data_pagamento, created_at, usuario:usuarios!fk_fechamento_colaborador(nome_completo)"
+            )
+            .in("conta_bancaria_id", contaIds)
+            .eq("pago", true)
+            .order("id")
+            .range(inicio, fim)
+        ),
+      ]);
+
+    return { recebimentos, movAvulsas, despesasPagas, pagamentosConvenios, adiantamentos, salarios };
   },
 };

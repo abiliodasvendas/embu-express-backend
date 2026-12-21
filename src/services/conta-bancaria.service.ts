@@ -1,15 +1,18 @@
 import { AppError } from "../errors/AppError.js";
 import { ContaBancaria } from "../types/database.js";
+import { ContaBancariaComSaldoDTO } from "../types/dtos/conta-bancaria.dto.js";
 import { z } from "zod";
 import { contaBancariaSchema, updateContaBancariaSchema } from "../schemas/conta-bancaria.schema.js";
 import { contaBancariaRepository } from "../repositories/conta-bancaria.repository.js";
 import { folhaContasPagarService } from "./folha-contas-pagar.service.js";
+import { extratoBancarioRepository } from "../repositories/extrato-bancario.repository.js";
 import {
-  CATEGORIA_MOVIMENTACAO_AVULSA,
-  STATUS_DESPESA,
-  TIPO_MOVIMENTACAO_AVULSA,
-} from "../constants/financeiro.enum.js";
-import { extractDateOnly } from "../utils/utils.js";
+  arredondarMoeda,
+  getPeriodoMensal,
+  montarMovimentacoesContaBancaria,
+  resumirMovimentacoesPeriodo,
+} from "../utils/movimentacao-conta-bancaria.helper.js";
+import { calcularPrevisaoConta, mapearContaPadraoPorEmpresa } from "../utils/previsao-conta-bancaria.helper.js";
 
 type CreateContaBancariaDTO = z.infer<typeof contaBancariaSchema>;
 type UpdateContaBancariaDTO = z.infer<typeof updateContaBancariaSchema>;
@@ -72,231 +75,47 @@ export const contaBancariaService = {
     await contaBancariaRepository.delete(id);
   },
 
-  async listComSaldos(empresaId?: number, mes?: number, ano?: number) {
+  async listComSaldos(empresaId?: number, mes?: number, ano?: number): Promise<ContaBancariaComSaldoDTO[]> {
     const contas = await contaBancariaRepository.list(empresaId);
     if (!contas || contas.length === 0) return [];
 
-    const mesAlvo = mes || (new Date().getMonth() + 1);
+    const mesAlvo = mes || new Date().getMonth() + 1;
     const anoAlvo = ano || new Date().getFullYear();
+    const periodo = getPeriodoMensal(mesAlvo, anoAlvo);
 
-    const ultimoDiaMes = new Date(Date.UTC(anoAlvo, mesAlvo, 0)).getUTCDate();
-    const dataInicioMes = `${anoAlvo}-${String(mesAlvo).padStart(2, "0")}-01`;
-    const dataFimMes = `${anoAlvo}-${String(mesAlvo).padStart(2, "0")}-${String(ultimoDiaMes).padStart(2, "0")}`;
-
-    const [dados, itensColaboradores] = await Promise.all([
-      contaBancariaRepository.getTransacoesParaSaldos(mesAlvo, anoAlvo),
-      folhaContasPagarService.listarItensColaboradoresParaContasPagar(
-        mesAlvo,
-        anoAlvo,
-        empresaId
-      ),
+    const [dadosRealizados, pendencias, itensColaboradores] = await Promise.all([
+      extratoBancarioRepository.getMovimentacoesRealizadas(contas.map((c) => c.id)),
+      contaBancariaRepository.getPendenciasParaPrevisao(),
+      folhaContasPagarService.listarItensColaboradoresParaContasPagar(mesAlvo, anoAlvo, empresaId),
     ]);
 
-    const defaultContaPorEmpresa = new Map<number, string>();
-    contas.forEach((c) => {
-      if (c.empresa_id && !defaultContaPorEmpresa.has(c.empresa_id)) {
-        defaultContaPorEmpresa.set(c.empresa_id, c.id);
-      }
-    });
+    const movimentacoes = montarMovimentacoesContaBancaria(dadosRealizados, new Map(), periodo.dataInicio);
+    const contextoPrevisao = {
+      mes: mesAlvo,
+      ano: anoAlvo,
+      pendencias,
+      itensColaboradores,
+      contaPadraoPorEmpresa: mapearContaPadraoPorEmpresa(contas),
+    };
 
     return contas.map((conta) => {
-      let saldoAnterior = 0;
-      let totalEntradas = 0;
-      let totalSaidas = 0;
-      let totalTransacoes = 0;
-      let transferenciasEntrada = 0;
-      let transferenciasSaida = 0;
-
-      const registrarMovimento = (
-        valor: number,
-        isEntrada: boolean,
-        dataStr: string
-      ) => {
-        if (valor <= 0) return;
-        if (dataStr < dataInicioMes) {
-          if (isEntrada) {
-            saldoAnterior += valor;
-          } else {
-            saldoAnterior -= valor;
-          }
-        } else if (dataStr >= dataInicioMes && dataStr <= dataFimMes) {
-          if (isEntrada) {
-            totalEntradas += valor;
-          } else {
-            totalSaidas += valor;
-          }
-          totalTransacoes++;
-        }
-      };
-
-      dados.recebimentos.forEach((rec) => {
-        if (rec.conta_bancaria_id === conta.id) {
-          const val = Number(rec.valor_alocado || 0);
-          const dataStr =
-            extractDateOnly(rec.data_recebimento) ||
-            extractDateOnly(rec.created_at) ||
-            dataInicioMes;
-          registrarMovimento(val, true, dataStr);
-        }
-      });
-
-      dados.movAvulsas.forEach((mov) => {
-        if (mov.conta_bancaria_id === conta.id) {
-          const val = Number(mov.valor || 0);
-          const isEntrada = mov.tipo_movimentacao === TIPO_MOVIMENTACAO_AVULSA.ENTRADA;
-          const dataStr =
-            extractDateOnly(mov.data_movimentacao) ||
-            extractDateOnly(mov.created_at) ||
-            dataInicioMes;
-          registrarMovimento(val, isEntrada, dataStr);
-
-          const isTransferencia =
-            mov.categoria === CATEGORIA_MOVIMENTACAO_AVULSA.TRANSFERENCIA_ENTRE_CONTAS ||
-            Boolean(mov.transferencia_par_id);
-          if (isTransferencia && val > 0 && dataStr >= dataInicioMes && dataStr <= dataFimMes) {
-            if (isEntrada) {
-              transferenciasEntrada += val;
-            } else {
-              transferenciasSaida += val;
-            }
-          }
-        }
-      });
-
-      dados.despesasPagas.forEach((desp) => {
-        if (desp.conta_bancaria_id === conta.id) {
-          const val = Number(
-            desp.valor_pago ||
-              (desp.status === STATUS_DESPESA.PAGO ? desp.valor_previsto : 0) ||
-              0
-          );
-          const dataStr =
-            extractDateOnly(desp.data_pagamento) ||
-            extractDateOnly(desp.data_vencimento) ||
-            extractDateOnly(desp.created_at) ||
-            dataInicioMes;
-          registrarMovimento(val, false, dataStr);
-        }
-      });
-
-      dados.pagamentosConvenios.forEach((pag) => {
-        if (pag.conta_bancaria_id === conta.id) {
-          const val = Number(pag.valor_pago || 0);
-          const dataStr =
-            extractDateOnly(pag.data_pagamento) ||
-            extractDateOnly(pag.created_at) ||
-            dataInicioMes;
-          registrarMovimento(val, false, dataStr);
-        }
-      });
-
-      dados.adiantamentosPagos.forEach((ad) => {
-        if (ad.conta_bancaria_id === conta.id) {
-          const val = Number(ad.valor || 0);
-          const dataStr =
-            extractDateOnly(ad.data_pagamento) ||
-            extractDateOnly(ad.data_confirmacao) ||
-            extractDateOnly(ad.created_at) ||
-            dataInicioMes;
-          registrarMovimento(val, false, dataStr);
-        }
-      });
-
-      dados.salariosPagos.forEach((sal) => {
-        if (sal.conta_bancaria_id === conta.id) {
-          const val = Number(sal.saldo_final || 0);
-          const dataStr =
-            extractDateOnly(sal.data_pagamento) ||
-            extractDateOnly(sal.created_at) ||
-            dataInicioMes;
-          registrarMovimento(val, false, dataStr);
-        }
-      });
-
-      const saldoAtual = parseFloat(
-        (saldoAnterior + totalEntradas - totalSaidas).toFixed(2)
+      const resumo = resumirMovimentacoesPeriodo(
+        movimentacoes.filter((mov) => mov.conta_bancaria_id === conta.id),
+        periodo
       );
-
-      let entradasPrevistas = 0;
-      let saidasPrevistas = 0;
-
-      dados.faturasClientesPendentes.forEach((fat) => {
-        if (
-          (!fat.mes_competencia || fat.mes_competencia === mesAlvo) &&
-          (!fat.ano_competencia || fat.ano_competencia === anoAlvo) &&
-          conta.empresa_id &&
-          fat.empresa_id === conta.empresa_id &&
-          defaultContaPorEmpresa.get(conta.empresa_id) === conta.id
-        ) {
-          const pendente = Math.max(0, Number(fat.valor_faturado || 0) - Number(fat.valor_pago || 0));
-          entradasPrevistas += pendente;
-        }
-      });
-
-      dados.despesasPendentes.forEach((desp) => {
-        if (
-          (!desp.mes_competencia || desp.mes_competencia === mesAlvo) &&
-          (!desp.ano_competencia || desp.ano_competencia === anoAlvo)
-        ) {
-          const isContaPadraoEmpresa =
-            !desp.conta_bancaria_id &&
-            conta.empresa_id &&
-            desp.empresa_id === conta.empresa_id &&
-            defaultContaPorEmpresa.get(conta.empresa_id) === conta.id;
-
-          if (desp.conta_bancaria_id === conta.id || isContaPadraoEmpresa) {
-            const pendente = Math.max(0, Number(desp.valor_previsto || 0) - Number(desp.valor_pago || 0));
-            saidasPrevistas += pendente;
-          }
-        }
-      });
-
-      dados.conveniosPendentes.forEach((conv) => {
-        if (
-          (!conv.mes_competencia || conv.mes_competencia === mesAlvo) &&
-          (!conv.ano_competencia || conv.ano_competencia === anoAlvo)
-        ) {
-          const isContaPadraoEmpresa =
-            !conv.conta_bancaria_id &&
-            conta.empresa_id &&
-            conv.empresa_id === conta.empresa_id &&
-            defaultContaPorEmpresa.get(conta.empresa_id) === conta.id;
-
-          if (conv.conta_bancaria_id === conta.id || isContaPadraoEmpresa) {
-            const pendente = Math.max(0, Number(conv.valor_total_fatura || 0) - Number(conv.valor_pago || 0));
-            saidasPrevistas += pendente;
-          }
-        }
-      });
-
-      itensColaboradores.forEach((itemColab) => {
-        if (itemColab.status === STATUS_DESPESA.PAGO || itemColab.saldo_pendente <= 0) {
-          return;
-        }
-        const isContaPadraoEmpresa =
-          !itemColab.conta_bancaria_id &&
-          conta.empresa_id &&
-          itemColab.empresa_id === conta.empresa_id &&
-          defaultContaPorEmpresa.get(conta.empresa_id) === conta.id;
-
-        if (itemColab.conta_bancaria_id === conta.id || isContaPadraoEmpresa) {
-          saidasPrevistas += Number(itemColab.saldo_pendente || 0);
-        }
-      });
-
-      const saldoProjetado = parseFloat((saldoAtual + entradasPrevistas - saidasPrevistas).toFixed(2));
+      const previsao = calcularPrevisaoConta(conta, contextoPrevisao);
 
       return {
         ...conta,
-        saldo_atual: saldoAtual,
-        saldo_projetado: saldoProjetado,
-        total_entradas_realizadas: parseFloat(totalEntradas.toFixed(2)),
-        total_saidas_realizadas: parseFloat(totalSaidas.toFixed(2)),
-        total_entradas_previstas: parseFloat(entradasPrevistas.toFixed(2)),
-        total_saidas_previstas: parseFloat(saidasPrevistas.toFixed(2)),
-        total_transacoes: totalTransacoes,
-        total_transferencias_entrada: parseFloat(transferenciasEntrada.toFixed(2)),
-        total_transferencias_saida: parseFloat(transferenciasSaida.toFixed(2)),
+        saldo_atual: resumo.saldo_final,
+        saldo_projetado: arredondarMoeda(resumo.saldo_final + previsao.entradas_previstas - previsao.saidas_previstas),
+        total_entradas_realizadas: resumo.total_entradas,
+        total_saidas_realizadas: resumo.total_saidas,
+        total_entradas_previstas: previsao.entradas_previstas,
+        total_saidas_previstas: previsao.saidas_previstas,
+        total_transferencias_entrada: resumo.total_transferencias_entrada,
+        total_transferencias_saida: resumo.total_transferencias_saida,
+        total_transacoes: resumo.movimentacoes_periodo.length,
       };
     });
   },
