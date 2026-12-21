@@ -8,6 +8,8 @@ import { ColaboradorCliente, PontoLocation as DatabasePontoLocation, Pausa, Regi
 import { TimeRecordRules } from "../utils/timeRecordRules.js";
 import { extractDateOnly, formatPoint, getDayOfWeekBR, getNowBR, onlyNumbers, toBRTime, toLocalDateString } from "../utils/utils.js";
 import { configuracaoService } from "./configuracao.service.js";
+import { bloqueioInicioService } from "./bloqueio-inicio.service.js";
+import { ausenciaManualRepository } from "../repositories/ausencia-manual.repository.js";
 import { parseTime, pontoCalculatorService } from "./ponto-calculator.service.js";
 
 // Interfaces
@@ -44,6 +46,13 @@ export interface FiltrosPonto {
     incluir_todos?: boolean;
     searchTerm?: string;
 }
+
+export interface OpcoesGravacaoPonto {
+    limparAusenciaManual: boolean;
+}
+
+const GRAVACAO_PAINEL: OpcoesGravacaoPonto = { limparAusenciaManual: true };
+const GRAVACAO_APP: OpcoesGravacaoPonto = { limparAusenciaManual: false };
 
 interface PausaPayload {
     ponto_id: number;
@@ -83,7 +92,7 @@ export const pontoService = {
         return R * c;
     },
 
-    async registrarPonto(data: PontoPayload): Promise<RegistroPonto> {
+    async registrarPonto(data: PontoPayload, opcoes: OpcoesGravacaoPonto = GRAVACAO_PAINEL): Promise<RegistroPonto> {
         const entrada_hora = (data.entrada_hora ? toBRTime(data.entrada_hora) : getNowBR()) as string;
         const saida_hora = (data.saida_hora ? toBRTime(data.saida_hora) : null) as (string | null);
 
@@ -229,8 +238,7 @@ export const pontoService = {
             await this.processarBonusFeriado(inserted.usuario_id, inserted.data_referencia, String(inserted.colaborador_cliente_id));
         }
 
-        // Limpa ausência manual e ocorrência de "Sem Atividade" se houver registro de entrada
-        if (inserted?.entrada_hora) {
+        if (opcoes.limparAusenciaManual && inserted?.entrada_hora) {
             await this.limparAusenciaManualEOcorrencia(inserted.usuario_id, inserted.data_referencia, inserted.colaborador_cliente_id);
         }
 
@@ -298,7 +306,7 @@ export const pontoService = {
         }
     },
 
-    async updatePonto(id: number, data: Partial<PontoPayload> & { force_recalculate?: boolean }): Promise<RegistroPonto> {
+    async updatePonto(id: number, data: Partial<PontoPayload> & { force_recalculate?: boolean }, opcoes: OpcoesGravacaoPonto = GRAVACAO_PAINEL): Promise<RegistroPonto> {
         const { entrada_loc: _e, saida_loc: _s, force_recalculate, ...rest } = data;
         const payload: Partial<RegistroPonto> = {
             ...rest as unknown as Partial<RegistroPonto>,
@@ -436,8 +444,7 @@ export const pontoService = {
             await this.processarBonusFeriado(registro.usuario_id, registro.data_referencia, String(registro.colaborador_cliente_id));
         }
 
-        // Limpa ausência manual e ocorrência de "Sem Atividade" se houver registro de entrada
-        if (registro?.entrada_hora) {
+        if (opcoes.limparAusenciaManual && registro?.entrada_hora) {
             await this.limparAusenciaManualEOcorrencia(registro.usuario_id, registro.data_referencia, registro.colaborador_cliente_id);
         }
 
@@ -736,14 +743,16 @@ export const pontoService = {
                 saida_hora: nowStr,
                 saida_loc: location,
                 saida_km: km
-            });
+            }, GRAVACAO_APP);
             return { action: 'CLOSE', record: updated };
         }
 
-        // Caso contrário, inicia um novo registro
+        const dataReferencia = toLocalDateString(now);
+        await bloqueioInicioService.validarInicio(usuarioId, colaboradorClienteId ?? null, dataReferencia, location);
+
         const newRecord = await this.registrarPonto({
             usuario_id: usuarioId,
-            data_referencia: toLocalDateString(now),
+            data_referencia: dataReferencia,
             entrada_hora: nowStr,
             saida_hora: null,
             criado_por: usuarioId,
@@ -752,7 +761,7 @@ export const pontoService = {
             cliente_id: clienteId,
             empresa_id: empresaId,
             colaborador_cliente_id: colaboradorClienteId
-        });
+        }, GRAVACAO_APP);
         return { action: 'OPEN', record: formatPoint(newRecord) };
     },
 
@@ -940,10 +949,7 @@ export const pontoService = {
 
     async limparAusenciaManualEOcorrencia(usuarioId: string, dataReferencia: string, colaboradorClienteId?: number | null): Promise<void> {
         try {
-            await supabaseAdmin
-                .from("ausencias_manuais")
-                .delete()
-                .match({ usuario_id: usuarioId, data_referencia: dataReferencia });
+            await ausenciaManualRepository.removerDoTurno(usuarioId, dataReferencia, colaboradorClienteId ?? null);
 
             let tipoOcorrenciaId = null;
             const { data: tipos } = await supabaseAdmin

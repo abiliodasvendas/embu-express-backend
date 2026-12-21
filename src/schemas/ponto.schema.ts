@@ -84,7 +84,12 @@ export const geolocalizacaoPontoSchema = z.object({
 
 export const manualAbsenceSchema = z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    userId: z.string().uuid()
+    userId: z.string().uuid(),
+    colaboradorClienteId: z.coerce.number().int().positive().optional().nullable()
+});
+
+export const turnosBloqueadosHojeSchema = z.object({
+    usuarioId: z.string().uuid()
 });
 
 export const queryDateSchema = z.object({

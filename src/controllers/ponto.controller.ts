@@ -2,6 +2,8 @@ import { FastifyReply, FastifyRequest } from "fastify";
 import { pontoService } from "../services/ponto.service.js";
 import { pontoRelatorioService } from "../services/ponto-relatorio.service.js";
 import { ManualAbsenceService } from "../services/manual-absence.service.js";
+import { bloqueioInicioService } from "../services/bloqueio-inicio.service.js";
+import { toLocalDateString } from "../utils/utils.js";
 import { 
   createPontoSchema, 
   updatePontoSchema, 
@@ -13,31 +15,49 @@ import {
   espelhoPontoSchema,
   geolocalizacaoPontoSchema,
   manualAbsenceSchema,
-  queryDateSchema
+  queryDateSchema,
+  turnosBloqueadosHojeSchema
 } from "../schemas/ponto.schema.js";
-import { toPontoDTO, toPontoListDTO } from "../types/dtos/ponto.dto.js";
+import { toAusenciaManualListDTO, toPontoDTO, toPontoListDTO, toTentativaInicioBloqueadaListDTO, toTurnosBloqueadosDTO } from "../types/dtos/ponto.dto.js";
 import { z } from "zod";
 
 import { AuthenticatedRequest } from "../types/request.type.js";
 
 export const PontoController = {
 
-  async addManualAbsence(request: FastifyRequest, reply: FastifyReply) {
-    const { date, userId } = manualAbsenceSchema.parse(request.body);
-    await ManualAbsenceService.add(date, userId);
+  async addManualAbsence(request: AuthenticatedRequest, reply: FastifyReply) {
+    const { date, userId, colaboradorClienteId } = manualAbsenceSchema.parse(request.body);
+    await ManualAbsenceService.add({
+      date,
+      userId,
+      colaboradorClienteId: colaboradorClienteId ?? null,
+      criadoPor: request.user?.id ?? null
+    });
     return reply.status(200).send({ success: true });
   },
 
   async removeManualAbsence(request: FastifyRequest, reply: FastifyReply) {
-    const { date, userId } = manualAbsenceSchema.parse(request.query);
-    await ManualAbsenceService.remove(date, userId);
+    const { date, userId, colaboradorClienteId } = manualAbsenceSchema.parse(request.query);
+    await ManualAbsenceService.remove(date, userId, colaboradorClienteId ?? null);
     return reply.status(200).send({ success: true });
   },
 
   async listManualAbsences(request: FastifyRequest, reply: FastifyReply) {
     const { date } = queryDateSchema.parse(request.query);
     const result = await ManualAbsenceService.list(date);
-    return reply.status(200).send(result);
+    return reply.status(200).send(toAusenciaManualListDTO(result));
+  },
+
+  async getTurnosBloqueadosHoje(request: FastifyRequest, reply: FastifyReply) {
+    const { usuarioId } = turnosBloqueadosHojeSchema.parse(request.query);
+    const result = await bloqueioInicioService.listarTurnosBloqueados(usuarioId, toLocalDateString());
+    return reply.status(200).send(toTurnosBloqueadosDTO(result));
+  },
+
+  async listTentativasBloqueadas(request: FastifyRequest, reply: FastifyReply) {
+    const { date } = queryDateSchema.parse(request.query);
+    const result = await bloqueioInicioService.listarTentativas(date);
+    return reply.status(200).send(toTentativaInicioBloqueadaListDTO(result));
   },
 
   async register(request: FastifyRequest, reply: FastifyReply) {

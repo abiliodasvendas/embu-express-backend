@@ -59,6 +59,7 @@ export const messages = {
       duplicidadeTurno: "Não é possível iniciar este turno pois você já trabalhou nele hoje.",
       naoEncontrado: "Registro de atividade não encontrado.",
       pausaNaoEncontrada: "Pausa não encontrada.",
+      inicioBloqueado: "Início de atividade bloqueado para este turno hoje. Entre em contato com a Embu para liberar.",
     }
   },
   cliente: {

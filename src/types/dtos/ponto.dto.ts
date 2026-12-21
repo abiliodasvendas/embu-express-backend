@@ -1,4 +1,7 @@
 import { Usuario, RegistroPonto, PontoLocation, DetalhesCalculo, Pausa } from "../../types/database.js";
+import type { AusenciaManual } from "../../repositories/ausencia-manual.repository.js";
+import type { TentativaInicioBloqueadaDetalhada } from "../../repositories/tentativa-inicio-bloqueada.repository.js";
+import type { TurnosBloqueados } from "../../services/bloqueio-inicio.service.js";
 
 export interface PontoDTO {
   id: number;
@@ -15,6 +18,7 @@ export interface PontoDTO {
   location?: PontoLocation | null;
   cliente_id?: number | null;
   empresa_id?: number | null;
+  colaborador_cliente_id?: number | null;
   detalhes_calculo?: DetalhesCalculo | null;
   pausas?: Pausa[] | null;
   usuario?: Usuario | null;
@@ -39,6 +43,7 @@ export function toPontoDTO(ponto: any): PontoDTO {
     location: ponto.entrada_loc,
     cliente_id: ponto.cliente_id,
     empresa_id: ponto.empresa_id,
+    colaborador_cliente_id: ponto.colaborador_cliente_id ?? ponto.colaborador_cliente?.id ?? null,
     detalhes_calculo: ponto.detalhes_calculo,
     pausas: ponto.pausas || [],
     usuario: ponto.usuario,
@@ -50,4 +55,49 @@ export function toPontoDTO(ponto: any): PontoDTO {
 
 export function toPontoListDTO(pontos: RegistroPonto[]): PontoDTO[] {
   return pontos.map(toPontoDTO);
+}
+
+export interface AusenciaManualDTO {
+  usuario_id: string;
+  colaborador_cliente_id: number | null;
+  data_referencia: string;
+}
+
+export function toAusenciaManualListDTO(ausencias: AusenciaManual[]): AusenciaManualDTO[] {
+  return ausencias.map(ausencia => ({
+    usuario_id: ausencia.usuario_id,
+    colaborador_cliente_id: ausencia.colaborador_cliente_id,
+    data_referencia: ausencia.data_referencia
+  }));
+}
+
+export type TurnosBloqueadosDTO = TurnosBloqueados;
+
+export function toTurnosBloqueadosDTO(turnos: TurnosBloqueados): TurnosBloqueadosDTO {
+  return {
+    todos_os_turnos: turnos.todos_os_turnos,
+    colaborador_cliente_ids: turnos.colaborador_cliente_ids
+  };
+}
+
+export interface TentativaInicioBloqueadaDTO {
+  id: string;
+  usuario_id: string;
+  usuario_nome: string | null;
+  colaborador_cliente_id: number | null;
+  cliente_nome: string | null;
+  data_referencia: string;
+  tentado_em: string;
+}
+
+export function toTentativaInicioBloqueadaListDTO(tentativas: TentativaInicioBloqueadaDetalhada[]): TentativaInicioBloqueadaDTO[] {
+  return tentativas.map(tentativa => ({
+    id: tentativa.id,
+    usuario_id: tentativa.usuario_id,
+    usuario_nome: tentativa.usuario?.nome_completo ?? null,
+    colaborador_cliente_id: tentativa.colaborador_cliente_id,
+    cliente_nome: tentativa.colaborador_cliente?.cliente?.nome_fantasia ?? null,
+    data_referencia: tentativa.data_referencia,
+    tentado_em: tentativa.tentado_em
+  }));
 }

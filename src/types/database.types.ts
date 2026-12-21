@@ -184,24 +184,44 @@ export type Database = {
       }
       ausencias_manuais: {
         Row: {
+          colaborador_cliente_id: number | null
           criado_em: string
+          criado_por: string | null
           data_referencia: string
           id: string
           usuario_id: string
         }
         Insert: {
+          colaborador_cliente_id?: number | null
           criado_em?: string
+          criado_por?: string | null
           data_referencia: string
           id?: string
           usuario_id: string
         }
         Update: {
+          colaborador_cliente_id?: number | null
           criado_em?: string
+          criado_por?: string | null
           data_referencia?: string
           id?: string
           usuario_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "ausencias_manuais_colaborador_cliente_id_fkey"
+            columns: ["colaborador_cliente_id"]
+            isOneToOne: false
+            referencedRelation: "colaborador_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ausencias_manuais_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ausencias_manuais_usuario_id_fkey"
             columns: ["usuario_id"]
@@ -2337,6 +2357,67 @@ export type Database = {
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tentativas_inicio_bloqueadas: {
+        Row: {
+          ausencia_manual_id: string | null
+          colaborador_cliente_id: number | null
+          created_at: string
+          data_referencia: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          precisao_metros: number | null
+          tentado_em: string
+          usuario_id: string
+        }
+        Insert: {
+          ausencia_manual_id?: string | null
+          colaborador_cliente_id?: number | null
+          created_at?: string
+          data_referencia: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          precisao_metros?: number | null
+          tentado_em?: string
+          usuario_id: string
+        }
+        Update: {
+          ausencia_manual_id?: string | null
+          colaborador_cliente_id?: number | null
+          created_at?: string
+          data_referencia?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          precisao_metros?: number | null
+          tentado_em?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tentativas_inicio_bloqueadas_ausencia_manual_id_fkey"
+            columns: ["ausencia_manual_id"]
+            isOneToOne: false
+            referencedRelation: "ausencias_manuais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tentativas_inicio_bloqueadas_colaborador_cliente_id_fkey"
+            columns: ["colaborador_cliente_id"]
+            isOneToOne: false
+            referencedRelation: "colaborador_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tentativas_inicio_bloqueadas_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
             referencedColumns: ["id"]
           },
         ]
