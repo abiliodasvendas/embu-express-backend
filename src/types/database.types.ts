@@ -463,9 +463,13 @@ export type Database = {
           colaborador_id: string
           created_at: string
           criado_por: string | null
+          data_alocacao: string
+          data_devolucao: string | null
+          devolvido_por: string | null
           id: number
           item_id: number
           observacao: string | null
+          observacao_devolucao: string | null
           quantidade: number
           updated_at: string | null
         }
@@ -473,9 +477,13 @@ export type Database = {
           colaborador_id: string
           created_at?: string
           criado_por?: string | null
+          data_alocacao?: string
+          data_devolucao?: string | null
+          devolvido_por?: string | null
           id?: number
           item_id: number
           observacao?: string | null
+          observacao_devolucao?: string | null
           quantidade?: number
           updated_at?: string | null
         }
@@ -483,13 +491,24 @@ export type Database = {
           colaborador_id?: string
           created_at?: string
           criado_por?: string | null
+          data_alocacao?: string
+          data_devolucao?: string | null
+          devolvido_por?: string | null
           id?: number
           item_id?: number
           observacao?: string | null
+          observacao_devolucao?: string | null
           quantidade?: number
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "fk_colaborador_itens_devolvido_por"
+            columns: ["devolvido_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "fk_colaborador_itens_criador"
             columns: ["criado_por"]

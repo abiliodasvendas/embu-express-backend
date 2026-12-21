@@ -17,8 +17,9 @@ const itemEquipamentoRoutes: FastifyPluginAsync = async (app: FastifyInstance) =
   app.post("/alocar", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.EDITAR)] }, ItemEquipamentoController.associarItens);
   app.get("/:id/colaboradores", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.VER)] }, ItemEquipamentoController.listAlocadosPorItem);
   app.get("/colaborador/:id", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.VER)] }, ItemEquipamentoController.listItensColaborador);
-  app.delete("/alocacao/:id", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.EDITAR)] }, ItemEquipamentoController.desassociarItem);
-  app.delete("/alocacao/colaborador/:id", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.EDITAR)] }, ItemEquipamentoController.desassociarTodosItensColaborador);
+  app.post("/alocacao/:id/devolver", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.EDITAR)] }, ItemEquipamentoController.devolverItem);
+  app.post("/alocacao/:id/desfazer-devolucao", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.EDITAR)] }, ItemEquipamentoController.desfazerDevolucao);
+  app.post("/alocacao/colaborador/:id/devolver", { preHandler: [verifyPermissao(PERMISSIONS.EQUIPAMENTOS.EDITAR)] }, ItemEquipamentoController.devolverTodosItensColaborador);
 };
 
 export default itemEquipamentoRoutes;

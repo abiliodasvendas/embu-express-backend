@@ -4,12 +4,13 @@ import { AuthenticatedRequest } from "../types/request.type.js";
 import {
   categoriaItemService,
   itemEquipamentoService,
-  alocacaoItemService,
 } from "../services/item-equipamento.service.js";
+import { alocacaoItemService } from "../services/alocacao-item.service.js";
 import {
   categoriaItemSchema,
   itemEquipamentoSchema,
   associarItemSchema,
+  devolverItemSchema,
 } from "../schemas/item-equipamento.schema.js";
 
 export const ItemEquipamentoController = {
@@ -62,38 +63,40 @@ export const ItemEquipamentoController = {
   },
 
   async associarItens(request: AuthenticatedRequest, reply: FastifyReply) {
-    const { colaborador_id, itens_ids, observacao } = associarItemSchema.parse(request.body);
-    const criadoPor = request.user?.id;
-    const result = await alocacaoItemService.associarItens(
-      colaborador_id,
-      itens_ids,
-      criadoPor,
-      observacao
-    );
+    const dados = associarItemSchema.parse(request.body);
+    const result = await alocacaoItemService.alocarItens(dados, request.user?.id);
     return reply.status(201).send(result);
   },
 
   async listAlocadosPorItem(request: FastifyRequest, reply: FastifyReply) {
     const { id } = z.object({ id: z.string().transform(Number) }).parse(request.params);
-    const alocados = await alocacaoItemService.listAlocadosPorItem(id);
+    const alocados = await alocacaoItemService.listarEmAbertoPorItem(id);
     return reply.status(200).send(alocados);
   },
 
   async listItensColaborador(request: FastifyRequest, reply: FastifyReply) {
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    const itens = await alocacaoItemService.listItensColaborador(id);
+    const itens = await alocacaoItemService.listarPorColaborador(id);
     return reply.status(200).send(itens);
   },
 
-  async desassociarItem(request: FastifyRequest, reply: FastifyReply) {
+  async devolverItem(request: AuthenticatedRequest, reply: FastifyReply) {
     const { id } = z.object({ id: z.string().transform(Number) }).parse(request.params);
-    await alocacaoItemService.desassociarItem(id);
+    const dados = devolverItemSchema.parse(request.body);
+    await alocacaoItemService.devolverItem(id, dados, request.user?.id);
     return reply.status(200).send({ success: true });
   },
 
-  async desassociarTodosItensColaborador(request: FastifyRequest, reply: FastifyReply) {
+  async devolverTodosItensColaborador(request: AuthenticatedRequest, reply: FastifyReply) {
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-    await alocacaoItemService.desassociarTodosItensColaborador(id);
+    const dados = devolverItemSchema.parse(request.body);
+    await alocacaoItemService.devolverTodosDoColaborador(id, dados, request.user?.id);
+    return reply.status(200).send({ success: true });
+  },
+
+  async desfazerDevolucao(request: FastifyRequest, reply: FastifyReply) {
+    const { id } = z.object({ id: z.string().transform(Number) }).parse(request.params);
+    await alocacaoItemService.desfazerDevolucao(id);
     return reply.status(200).send({ success: true });
   },
 };

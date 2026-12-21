@@ -299,6 +299,7 @@ export interface ItemEquipamento {
   updated_at?: string;
   categoria?: CategoriaItem;
   total_alocado?: number;
+  total_nao_devolvido?: number;
 }
 
 export interface ColaboradorItem {

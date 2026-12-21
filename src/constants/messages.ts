@@ -84,6 +84,17 @@ export const messages = {
       descricaoJaExiste: "Já existe um tipo de ocorrência com esta descrição."
     }
   },
+  itemEquipamento: {
+    erro: {
+      alocacaoNaoEncontrada: "Alocação não encontrada.",
+      alocacaoJaDevolvida: "Este item já foi devolvido.",
+      alocacaoNaoDevolvida: "Este item ainda não foi devolvido.",
+      nenhumItemEmAberto: "Este colaborador não possui itens alocados.",
+      dataAlocacaoFutura: "A data da alocação não pode ser futura.",
+      dataDevolucaoFutura: "A data da devolução não pode ser futura.",
+      dataDevolucaoAntesDaAlocacao: "A data da devolução não pode ser anterior à data da alocação.",
+    }
+  },
   crm: {
     erro: {
       leadNaoEncontrado: "Lead não encontrado.",

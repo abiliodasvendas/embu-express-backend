@@ -1,6 +1,8 @@
 import { supabaseAdmin } from "../config/supabase.js";
-import { CategoriaItem, ItemEquipamento, ColaboradorItem } from "../types/database.js";
+import { CategoriaItem, ItemEquipamento } from "../types/database.js";
 import { AppError } from "../errors/AppError.js";
+import { colaboradorItemRepository } from "../repositories/colaborador-item.repository.js";
+import { contarAlocacoesEmAbertoPorItem } from "../utils/alocacao-item.helper.js";
 
 export const categoriaItemService = {
   async listCategorias(): Promise<CategoriaItem[]> {
@@ -59,27 +61,25 @@ export const categoriaItemService = {
 
 export const itemEquipamentoService = {
   async listItens(): Promise<ItemEquipamento[]> {
-    const { data, error } = await supabaseAdmin
-      .from("itens_equipamentos")
-      .select(`
-        *,
-        categoria:categoria_itens(*),
-        colaborador_itens(count)
-      `)
-      .order("nome", { ascending: true });
+    const [{ data, error }, alocacoesEmAberto] = await Promise.all([
+      supabaseAdmin
+        .from("itens_equipamentos")
+        .select(`
+          *,
+          categoria:categoria_itens(*)
+        `)
+        .order("nome", { ascending: true }),
+      colaboradorItemRepository.listarTodasEmAbertoComStatusColaborador(),
+    ]);
 
     if (error) throw error;
 
-    const mapped = (data || []).map((item: any) => {
-      const total_alocado = item.colaborador_itens?.[0]?.count || 0;
-      const { colaborador_itens, ...rest } = item;
-      return {
-        ...rest,
-        total_alocado,
-      };
-    });
+    const contagensPorItem = contarAlocacoesEmAbertoPorItem(alocacoesEmAberto);
 
-    return mapped;
+    return (data || []).map((item) => ({
+      ...item,
+      ...(contagensPorItem.get(item.id) ?? { total_alocado: 0, total_nao_devolvido: 0 }),
+    }));
   },
 
   async createItem(nome: string, categoriaId: number, ativo: boolean = true): Promise<ItemEquipamento> {
@@ -126,93 +126,6 @@ export const itemEquipamentoService = {
       .from("itens_equipamentos")
       .delete()
       .eq("id", id);
-
-    if (error) throw error;
-    return true;
-  },
-};
-
-export const alocacaoItemService = {
-  async associarItens(
-    colaboradorId: string,
-    itensIds: number[],
-    criadoPor?: string,
-    observacao?: string | null
-  ): Promise<ColaboradorItem[]> {
-    const alocacoes = itensIds.map((itemId) => ({
-      colaborador_id: colaboradorId,
-      item_id: itemId,
-      quantidade: 1,
-      observacao,
-      criado_por: criadoPor || null,
-    }));
-
-    const { data, error } = await supabaseAdmin
-      .from("colaborador_itens")
-      .insert(alocacoes)
-      .select();
-
-    if (error) throw error;
-    return data || [];
-  },
-
-  async listAlocadosPorItem(itemId: number): Promise<ColaboradorItem[]> {
-    const { data, error } = await supabaseAdmin
-      .from("colaborador_itens")
-      .select(`
-        id,
-        colaborador_id,
-        item_id,
-        quantidade,
-        observacao,
-        created_at,
-        colaborador:usuarios!colaborador_id(id, nome_completo, cpf, status)
-      `)
-      .eq("item_id", itemId)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data || []) as any[];
-  },
-
-  async listItensColaborador(colaboradorId: string): Promise<ColaboradorItem[]> {
-    const { data, error } = await supabaseAdmin
-      .from("colaborador_itens")
-      .select(`
-        id,
-        colaborador_id,
-        item_id,
-        quantidade,
-        observacao,
-        created_at,
-        item:itens_equipamentos(
-          id,
-          nome,
-          categoria:categoria_itens(id, nome)
-        )
-      `)
-      .eq("colaborador_id", colaboradorId)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return (data || []) as any[];
-  },
-
-  async desassociarItem(id: number): Promise<boolean> {
-    const { error } = await supabaseAdmin
-      .from("colaborador_itens")
-      .delete()
-      .eq("id", id);
-
-    if (error) throw error;
-    return true;
-  },
-
-  async desassociarTodosItensColaborador(colaboradorId: string): Promise<boolean> {
-    const { error } = await supabaseAdmin
-      .from("colaborador_itens")
-      .delete()
-      .eq("colaborador_id", colaboradorId);
 
     if (error) throw error;
     return true;

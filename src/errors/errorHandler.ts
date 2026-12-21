@@ -68,7 +68,7 @@ export function globalErrorHandler(error: FastifyError, request: FastifyRequest,
         if (error.message?.includes("fk_itens_equipamentos_categoria")) {
             customMessage = "Não é possível excluir esta categoria pois ela possui itens associados no catálogo. Remova ou reassocie os itens antes de tentar excluir.";
         } else if (error.message?.includes("fk_colaborador_itens_item")) {
-            customMessage = "Não é possível excluir este item pois ele possui alocações ativas para colaboradores. Desassocie os equipamentos antes de excluir o item.";
+            customMessage = "Não é possível excluir este item pois ele possui alocações ou histórico de devoluções. Inative o item para que ele não apareça mais nas novas alocações.";
         }
         
         return reply.status(400).send({
