@@ -1,5 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
+import { logger } from "../config/logger.js";
 import { supabaseAdmin } from "../config/supabase.js";
+import { obterMensagemErro } from "../utils/erro.helper.js";
 
 // Ensure table name matches the one created in the SQL schema
 const TABLE_NAME = "app_updates";
@@ -36,7 +38,7 @@ export const getLatestUpdate = async (
 
         return reply.status(200).send(data);
     } catch (error: any) {
-        console.error("[AppUpdatesController] Error:", error);
+        logger.error({ error: obterMensagemErro(error) }, "[AppUpdatesController] Error");
         return reply.status(500).send({
             error: "Internal Server Error",
             message: error.message || "Erro interno do servidor.",

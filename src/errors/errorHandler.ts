@@ -1,16 +1,20 @@
 import { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 import { logger } from "../config/logger.js";
+import { AuthenticatedRequest } from "../types/request.type.js";
+import { limparUrl } from "../utils/url.helper.js";
 import { AppError } from "./AppError.js";
 
 export function globalErrorHandler(error: FastifyError, request: FastifyRequest, reply: FastifyReply) {
-    const { method, url } = request;
+    const { method } = request;
+    const url = limparUrl(request.url);
+    const userId = (request as Partial<AuthenticatedRequest>).user?.id;
 
     if (error instanceof AppError || error.name === 'AppError' || (error as any).isOperational) {
         const statusCode = (error as any).statusCode || 500;
         const message = error.message || "Erro desconhecido";
 
-        logger.warn({
+        logger[statusCode >= 500 ? "error" : "warn"]({
             msg: "Erro Operacional",
             error: message,
             statusCode: statusCode,
@@ -143,7 +147,7 @@ export function globalErrorHandler(error: FastifyError, request: FastifyRequest,
         stack: error.stack,
         method,
         url,
-        userId: (request as any).user?.id
+        userId
     });
 
     return reply.status(500).send({

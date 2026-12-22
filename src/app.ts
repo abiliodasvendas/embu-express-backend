@@ -1,8 +1,11 @@
 import fastifyCors from "@fastify/cors";
 import Fastify, { FastifyInstance } from "fastify";
 import { logger } from "./config/logger.js";
+import { SAUDE_ROUTES } from "./constants/saude.enum.js";
 import { globalErrorHandler } from "./errors/errorHandler.js";
 import routes from "./routes/index.js";
+import { AuthenticatedRequest } from "./types/request.type.js";
+import { limparUrl } from "./utils/url.helper.js";
 
 export async function createApp(): Promise<FastifyInstance> {
   try {
@@ -13,8 +16,20 @@ export async function createApp(): Promise<FastifyInstance> {
 
     // Logs de requisição simplificados (estilo Morgan)
     app.addHook("onResponse", (request, reply, done) => {
-      if (request.method === "OPTIONS") return done();
-      request.log.info(`${request.method} ${request.url} - ${reply.statusCode}`);
+      if (request.method === "OPTIONS" || request.url === SAUDE_ROUTES.HEALTH) return done();
+      const { method } = request;
+      const { statusCode } = reply;
+      const url = limparUrl(request.url);
+      request.log.info(
+        {
+          method,
+          url,
+          statusCode,
+          duracaoMs: Math.round(reply.elapsedTime),
+          userId: (request as Partial<AuthenticatedRequest>).user?.id,
+        },
+        `${method} ${url} - ${statusCode}`
+      );
       done();
     });
 
@@ -71,7 +86,7 @@ export async function createApp(): Promise<FastifyInstance> {
         } else {
           // Em produção, rejeitar origens não permitidas
           if (process.env.NODE_ENV === "production") {
-            callback(new Error("Not allowed by CORS"), false);
+            callback(null, false);
           } else {
             // Em desenvolvimento, permitir qualquer origem
             callback(null, true);

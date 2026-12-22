@@ -1,5 +1,7 @@
 import { CADASTRO_STATUS } from "../constants/cadastro.enum.js";
+import { logger } from "../config/logger.js";
 import { supabaseAdmin } from "../config/supabase.js";
+import { obterMensagemErro } from "../utils/erro.helper.js";
 import { messages } from "../constants/messages.js";
 import { cleanString, onlyNumbers, toLocalDateString } from "../utils/utils.js";
 import { AppError } from "../errors/AppError.js";
@@ -36,7 +38,7 @@ export const usuarioService = {
             if (authError.message?.includes("already been registered") || authError.status === 422) {
                 throw new AppError(messages.usuario.erro.emailJaExiste, 400);
             }
-            console.error("[createUsuario] Erro no Auth:", authError);
+            logger.error({ error: obterMensagemErro(authError) }, "[createUsuario] Erro no Auth");
             throw authError;
         }
 
@@ -69,7 +71,7 @@ export const usuarioService = {
             .insert([usuarioData]);
 
         if (error) {
-            console.error("[createUsuario] Erro no Banco:", error);
+            logger.error({ error: obterMensagemErro(error) }, "[createUsuario] Erro no Banco");
             await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
 
             if (error.code === '23505') {
@@ -102,7 +104,7 @@ export const usuarioService = {
             .single();
 
         if (fetchError) {
-            console.error("[updateUsuario] Erro ao buscar usuário atual:", fetchError);
+            logger.error({ error: obterMensagemErro(fetchError) }, "[updateUsuario] Erro ao buscar usuário atual");
             throw fetchError;
         }
 
@@ -123,7 +125,7 @@ export const usuarioService = {
                 });
 
                 if (authError) {
-                    console.error("[updateUsuario] Falha ao atualizar email no Auth:", authError);
+                    logger.error({ error: obterMensagemErro(authError) }, "[updateUsuario] Falha ao atualizar email no Auth");
                     throw authError;
                 }
             }
@@ -142,7 +144,7 @@ export const usuarioService = {
                     });
 
                     if (authError) {
-                        console.error("[updateUsuario] Falha ao atualizar senha no Auth:", authError);
+                        logger.error({ error: obterMensagemErro(authError) }, "[updateUsuario] Falha ao atualizar senha no Auth");
                         throw authError;
                     }
                 }
@@ -171,7 +173,7 @@ export const usuarioService = {
             .eq("id", id);
 
         if (error) {
-            console.error("[updateUsuario] Erro no Banco:", error);
+            logger.error({ error: obterMensagemErro(error) }, "[updateUsuario] Erro no Banco");
             if (error.code === '23505') {
                 if (error.message?.includes('cpf')) {
                     throw new AppError(messages.usuario.erro.cpfJaExiste, 409);
@@ -302,7 +304,7 @@ export const usuarioService = {
 
         const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(id);
         if (authError) {
-            console.warn("User not found in Auth during delete, attempting DB delete:", authError.message);
+            logger.warn({ error: obterMensagemErro(authError) }, "User not found in Auth during delete, attempting DB delete");
         }
 
         await supabaseAdmin.from("colaborador_clientes").delete().eq("colaborador_id", id);
@@ -338,7 +340,7 @@ export const usuarioService = {
                     .eq("colaborador_id", id)
                     .is("data_fim", null);
             } catch (err) {
-                console.error("[updateStatus] Erro ao encerrar vinculos ativos:", err);
+                logger.error({ error: obterMensagemErro(err) }, "[updateStatus] Erro ao encerrar vinculos ativos");
             }
 
             try {
@@ -382,7 +384,7 @@ export const usuarioService = {
                         }]);
                 }
             } catch (err) {
-                console.error("[updateStatus] Erro ao gerar ocorrencia de desligamento:", err);
+                logger.error({ error: obterMensagemErro(err) }, "[updateStatus] Erro ao gerar ocorrencia de desligamento");
             }
         }
 
@@ -401,7 +403,7 @@ export const usuarioService = {
             .single();
 
         if (fetchError || !usuarioAtual?.cpf) {
-            console.error("[resetPassword] Erro ao buscar usuário atual ou CPF não encontrado:", fetchError);
+            logger.error({ error: obterMensagemErro(fetchError) }, "[resetPassword] Erro ao buscar usuário atual ou CPF não encontrado");
             throw new AppError("Usuário ou CPF não encontrado para redefinição de senha.", 404);
         }
 
@@ -417,7 +419,7 @@ export const usuarioService = {
         });
 
         if (authError) {
-            console.error("[resetPassword] Falha ao atualizar senha no Auth:", authError);
+            logger.error({ error: obterMensagemErro(authError) }, "[resetPassword] Falha ao atualizar senha no Auth");
             throw new AppError("Erro ao redefinir a senha no provedor de autenticação.", 500);
         }
 
@@ -427,7 +429,7 @@ export const usuarioService = {
             .eq("id", id);
 
         if (dbError) {
-             console.error("[resetPassword] Falha ao atualizar flag: ", dbError);
+             logger.error({ error: obterMensagemErro(dbError) }, "[resetPassword] Falha ao atualizar flag");
              throw new AppError("Senha alterada, mas falhou ao atualizar a flag no banco.", 500);
         }
     },

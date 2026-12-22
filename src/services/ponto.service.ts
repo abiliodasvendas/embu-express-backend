@@ -1,4 +1,6 @@
+import { logger } from "../config/logger.js";
 import { supabaseAdmin } from "../config/supabase.js";
+import { obterMensagemErro } from "../utils/erro.helper.js";
 import { FilterOptions } from "../constants/filters.enum.js";
 import { messages } from "../constants/messages.js";
 import { AppError } from "../errors/AppError.js";
@@ -301,7 +303,7 @@ export const pontoService = {
                 }]);
             }
         } catch (error) {
-            console.error("Erro ao processar bônus automático de feriado:", error);
+            logger.error({ error: obterMensagemErro(error) }, "Erro ao processar bônus automático de feriado");
         }
     },
 
@@ -786,7 +788,7 @@ export const pontoService = {
                 await query;
             }
         } catch (error) {
-            console.error("Erro ao limpar ausência e ocorrência de Sem Atividade:", error);
+            logger.error({ error: obterMensagemErro(error) }, "Erro ao limpar ausência e ocorrência de Sem Atividade");
         }
     }
 };

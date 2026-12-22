@@ -2,7 +2,10 @@
 // Este arquivo é o ponto de entrada para a Vercel
 // Na Vercel, as variáveis de ambiente são injetadas automaticamente
 import { IncomingMessage, ServerResponse } from "http";
+import { waitUntil } from "@vercel/functions";
 import { createApp } from "../src/app.js";
+import { enviarLogsPendentes, logger } from "../src/config/logger.js";
+import { obterMensagemErro } from "../src/utils/erro.helper.js";
 
 let app: Awaited<ReturnType<typeof createApp>> | null = null;
 
@@ -32,7 +35,7 @@ export default async function handler(
 
     // Processar a requisição através do servidor HTTP do Fastify
     // O Fastify precisa processar req/res do Node.js padrão
-    return new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       // Verificar se a resposta já foi enviada
       if (res.headersSent) {
         resolve();
@@ -102,8 +105,10 @@ export default async function handler(
       }
     });
   } catch (error) {
-    console.error("[Vercel Handler] Erro:", error);
-    console.error("[Vercel Handler] Stack:", error instanceof Error ? error.stack : "No stack");
+    logger.error(
+      { error: obterMensagemErro(error), stack: error instanceof Error ? error.stack : undefined },
+      "[Vercel Handler] Erro"
+    );
     
     if (!res.headersSent) {
       res.statusCode = 500;
@@ -119,6 +124,7 @@ export default async function handler(
         })
       );
     }
+  } finally {
+    waitUntil(enviarLogsPendentes());
   }
 }
-

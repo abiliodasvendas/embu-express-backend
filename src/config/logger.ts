@@ -1,3 +1,5 @@
+import { Logtail } from "@logtail/node";
+import { LogtailStream } from "@logtail/pino";
 import pino from "pino";
 import { env } from "./env.js";
 
@@ -56,8 +58,31 @@ function getLoggerConfig(): pino.LoggerOptions {
 
 const loggerConfig = getLoggerConfig();
 
-// Criar instância estável
-const logger = pino(loggerConfig);
+const logtail =
+  !isDevelopment && env.LOGTAIL_TOKEN && env.LOGTAIL_ENDPOINT
+    ? new Logtail(env.LOGTAIL_TOKEN, { endpoint: env.LOGTAIL_ENDPOINT, captureStackContext: false })
+    : null;
+
+// A Vercel congela a função após a resposta, então o envio roda no próprio processo
+// (sem worker do pino) e depende de enviarLogsPendentes() ao fim de cada requisição.
+function criarLogger(): pino.Logger {
+  if (!logtail) return pino(loggerConfig);
+
+  const level = loggerConfig.level as pino.Level;
+  return pino(
+    loggerConfig,
+    pino.multistream([
+      { level, stream: process.stdout },
+      { level, stream: new LogtailStream(logtail) },
+    ])
+  );
+}
+
+const logger = criarLogger();
+
+export async function enviarLogsPendentes(): Promise<void> {
+  await logtail?.flush();
+}
 
 // Exportar tanto a instância quanto a configuração
 export { logger, loggerConfig };

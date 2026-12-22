@@ -29,9 +29,12 @@ import ativMobWebhookRoutes from "./ativmob-webhook.routes.js";
 import { ATIVMOB_ROUTES } from "../constants/ativmob-webhook.enum.js";
 import { crmClienteRoutes, crmMotoboyRoutes } from "./crm.routes.js";
 import publicLeadsRoutes from "./public-leads.routes.js";
+import saudeRoutes from "./saude.routes.js";
+import { SAUDE_ROUTES } from "../constants/saude.enum.js";
 import { CRM_ROUTES, PUBLIC_LEADS_ROUTES } from "../constants/crm.enum.js";
 
 const routes: FastifyPluginAsync = async (app: FastifyInstance) => {
+  app.register(saudeRoutes, { prefix: SAUDE_ROUTES.HEALTH });
   app.register(appUpdatesRoutes, { prefix: "/api/app" });
   app.register(authRoutes, { prefix: "/api/auth" });
   app.register(clientRoutes, { prefix: "/api/clientes" });
