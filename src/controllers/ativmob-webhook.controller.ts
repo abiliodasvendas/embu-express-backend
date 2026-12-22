@@ -3,7 +3,6 @@ import { z } from "zod";
 import { env } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import { ativMobWebhookRepository } from "../repositories/ativmob-webhook.repository.js";
-import { ativMobWebhookPayloadSchema } from "../schemas/ativmob-webhook.schema.js";
 import { ativMobWebhookService } from "../services/ativmob-webhook.service.js";
 import { toAtivMobWebhookEventDTO } from "../types/dtos/ativmob-webhook.dto.js";
 
@@ -37,8 +36,7 @@ export const ativMobWebhookController = {
       }
     }
 
-    const payload = ativMobWebhookPayloadSchema.parse(request.body);
-    const result = await ativMobWebhookService.processWebhook(payload);
+    const result = await ativMobWebhookService.processWebhook(request.body);
 
     return reply.status(200).send(result);
   },

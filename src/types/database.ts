@@ -813,8 +813,8 @@ export interface AtivMobWebhookEvent {
   lat: number | null;
   lng: number | null;
   codigo_roteiro: string | null;
-  form: Record<string, unknown>[];
-  raw_payload: Record<string, unknown>;
+  form: unknown;
+  raw_payload: unknown;
   status: string;
   error_message: string | null;
   created_at: string;

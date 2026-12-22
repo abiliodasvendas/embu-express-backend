@@ -1,5 +1,5 @@
 import { CADASTRO_STATUS } from "../constants/cadastro.enum.js";
-import { supabaseAdmin } from "../config/supabase.js";
+import { criarClienteAutenticacao, supabaseAdmin } from "../config/supabase.js";
 import { cleanString, onlyNumbers } from "../utils/utils.js";
 import { AppError } from "../errors/AppError.js";
 
@@ -62,7 +62,7 @@ export const authService = {
         }
 
         // 2. Sign in with Supabase Auth
-        const { data: authData, error: authError } = await supabaseAdmin.auth.signInWithPassword({
+        const { data: authData, error: authError } = await criarClienteAutenticacao().auth.signInWithPassword({
             email: user.email,
             password: password
         });
@@ -94,7 +94,7 @@ export const authService = {
     },
 
     async refreshToken(refreshToken: string): Promise<AuthSession> {
-        const { data, error } = await supabaseAdmin.auth.refreshSession({ refresh_token: refreshToken });
+        const { data, error } = await criarClienteAutenticacao().auth.refreshSession({ refresh_token: refreshToken });
 
         if (error || !data.session) {
             throw new AppError(messages.auth.erro.sessaoExpirada, 401);
@@ -120,7 +120,7 @@ export const authService = {
 
         // Verify old password first if provided
         if (oldPassword && user.email) {
-            const { error: signInError } = await supabaseAdmin.auth.signInWithPassword({
+            const { error: signInError } = await criarClienteAutenticacao().auth.signInWithPassword({
                 email: user.email,
                 password: oldPassword
             });
@@ -142,7 +142,7 @@ export const authService = {
             .eq("id", user.id);
 
         // 4. Generate new session
-        const { data: sessionData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({
+        const { data: sessionData, error: signInError } = await criarClienteAutenticacao().auth.signInWithPassword({
             email: user.email!,
             password: newPassword
         });
