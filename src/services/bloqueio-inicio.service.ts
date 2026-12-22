@@ -9,7 +9,7 @@ export interface TurnosBloqueados {
     colaborador_cliente_ids: number[];
 }
 
-const bloqueiaTurno = (ausencia: AusenciaManual, colaboradorClienteId: number | null): boolean =>
+export const bloqueiaTurno = (ausencia: AusenciaManual, colaboradorClienteId: number | null): boolean =>
     !colaboradorClienteId || ausencia.colaborador_cliente_id === null || ausencia.colaborador_cliente_id === colaboradorClienteId;
 
 export const bloqueioInicioService = {

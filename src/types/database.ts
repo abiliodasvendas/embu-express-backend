@@ -1,3 +1,4 @@
+import type { SITUACAO_ATIVIDADE } from "../constants/ponto.enum.js";
 import { TicketType, TicketStatus, TicketPriority } from "../constants/ticket.enum.js";
 
 export interface Perfil {
@@ -136,7 +137,7 @@ export interface RegistroPonto {
   id: number;
   usuario_id: string;
   data_referencia: string;
-  entrada_hora: string;
+  entrada_hora: string | null;
   saida_hora?: string | null;
   status_entrada: string;
   status_saida?: string;
@@ -162,7 +163,10 @@ export interface RegistroPonto {
   usuario?: Usuario;
   pausas?: Pausa[];
   cliente?: Client;
+  colaborador_cliente?: Partial<ColaboradorCliente>;
   ausente?: boolean;
+  ausencia_manual?: boolean;
+  situacao?: SITUACAO_ATIVIDADE;
 }
 
 export interface Pausa {

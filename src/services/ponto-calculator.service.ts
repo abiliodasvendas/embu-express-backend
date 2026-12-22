@@ -1,30 +1,8 @@
 import { supabaseAdmin } from "../config/supabase.js";
 import { PONTO_STATUS } from "../constants/ponto.enum.js";
-import { getNowBR, toLocalDateString, getDayOfWeekBR, extractDateOnly } from "../utils/utils.js";
+import { getDayOfWeekBR, extractDateOnly, parseTime } from "../utils/utils.js";
 import { configuracaoService } from "./configuracao.service.js";
 import { DetalhesCalculo, ColaboradorCliente } from "../types/database.js";
-
-// Helper para extrair HH e MM de string (ISO ou HH:mm)
-export function parseTime(timeStr: string): [number, number] {
-    if (!timeStr) return [0, 0];
-
-    if (timeStr.includes("T")) {
-        const date = new Date(timeStr);
-        const options: Intl.DateTimeFormatOptions = {
-            timeZone: 'America/Sao_Paulo',
-            hour: 'numeric',
-            minute: 'numeric',
-            hour12: false
-        };
-        const formatter = new Intl.DateTimeFormat('pt-BR', options);
-        const parts = formatter.format(date).split(':');
-        return [Number(parts[0]), Number(parts[1])];
-    } else if (timeStr.includes(":")) {
-        const [h, m] = timeStr.split(":").map(Number);
-        return [h, m];
-    }
-    return [0, 0];
-}
 
 export const pontoCalculatorService = {
     async calculateStatus(

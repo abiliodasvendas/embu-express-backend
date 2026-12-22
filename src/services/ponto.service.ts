@@ -1,16 +1,15 @@
 import { supabaseAdmin } from "../config/supabase.js";
-import { CADASTRO_STATUS } from "../constants/cadastro.enum.js";
 import { FilterOptions } from "../constants/filters.enum.js";
 import { messages } from "../constants/messages.js";
-import { PONTO_STATUS } from "../constants/ponto.enum.js";
 import { AppError } from "../errors/AppError.js";
-import { ColaboradorCliente, PontoLocation as DatabasePontoLocation, Pausa, RegistroPonto, Usuario } from "../types/database.js";
+import { ColaboradorCliente, PontoLocation as DatabasePontoLocation, Pausa, RegistroPonto } from "../types/database.js";
 import { TimeRecordRules } from "../utils/timeRecordRules.js";
-import { extractDateOnly, formatPoint, getDayOfWeekBR, getNowBR, onlyNumbers, toBRTime, toLocalDateString } from "../utils/utils.js";
+import { formatPoint, getDayOfWeekBR, getNowBR, onlyNumbers, toBRTime, toLocalDateString } from "../utils/utils.js";
 import { configuracaoService } from "./configuracao.service.js";
+import { controleAtividadeService } from "./controle-atividade.service.js";
 import { bloqueioInicioService } from "./bloqueio-inicio.service.js";
 import { ausenciaManualRepository } from "../repositories/ausencia-manual.repository.js";
-import { parseTime, pontoCalculatorService } from "./ponto-calculator.service.js";
+import { pontoCalculatorService } from "./ponto-calculator.service.js";
 
 // Interfaces
 export interface PontoLocation {
@@ -463,198 +462,11 @@ export const pontoService = {
 
     async listPontos(filtros?: FiltrosPonto): Promise<RegistroPonto[]> {
         if (filtros?.incluir_todos) {
-            const dataRef = filtros.data_referencia || toLocalDateString(new Date());
-
-            let userQuery = supabaseAdmin
-                .from("usuarios")
-                .select("*, perfil:perfis(*), links:colaborador_clientes!inner(*, cliente:clientes(*), unidade:unidades_cliente(*), horarios:colaborador_cliente_horarios(*))")
-                .eq("status", CADASTRO_STATUS.ATIVO);
-
-            if (filtros.cliente_id && filtros.cliente_id !== FilterOptions.TODOS) {
-                userQuery = userQuery.eq("links.cliente_id", filtros.cliente_id);
-            }
-
-            if (filtros.searchTerm) {
-                userQuery = userQuery.or(`nome_completo.ilike.%${filtros.searchTerm}%,cpf.ilike.%${filtros.searchTerm}%`);
-            }
-
-            if (filtros.usuario_id && filtros.usuario_id !== FilterOptions.TODOS) {
-                userQuery = userQuery.eq("id", filtros.usuario_id);
-            }
-
-            const { data: users, error: userError } = await userQuery;
-            if (userError) throw userError;
-
-            const scaleDay = getDayOfWeekBR(dataRef + "T12:00:00Z");
-
-            const activeLinks: (ColaboradorCliente & { usuario: Usuario })[] = [];
-            users?.forEach(u => {
-                u.links?.forEach((link: ColaboradorCliente) => {
-                    const dataInicio = extractDateOnly(link.data_inicio) || extractDateOnly(link.created_at);
-                    const dataFim = extractDateOnly(link.data_fim);
-                    const isVigente = (!dataInicio || dataInicio <= dataRef) && (!dataFim || dataFim >= dataRef);
-                    const matchesCliente = !filtros.cliente_id || filtros.cliente_id === FilterOptions.TODOS || String(link.cliente_id) === String(filtros.cliente_id);
-                    
-                    const hConfig = link.horarios?.find(h => h.dia_semana === scaleDay);
-                    const naEscala = !!hConfig;
-
-                    if (isVigente && naEscala && matchesCliente) {
-                        activeLinks.push({ ...link, usuario: u as Usuario });
-                    }
-                });
-            });
-
-            let pontoQuery = supabaseAdmin
-                .from("registros_ponto")
-                .select("*, cliente:clientes(nome_fantasia), colaborador_cliente:colaborador_clientes(unidade:unidades_cliente(nome_unidade)), usuario:usuarios!registros_ponto_usuario_id_fkey(*), pausas:registros_pausas(*)")
-                .eq("data_referencia", dataRef);
-
-            if (filtros.usuario_id && filtros.usuario_id !== FilterOptions.TODOS) {
-                pontoQuery = pontoQuery.eq("usuario_id", filtros.usuario_id);
-            }
-            if (filtros.cliente_id && filtros.cliente_id !== FilterOptions.TODOS) {
-                pontoQuery = pontoQuery.eq("cliente_id", filtros.cliente_id);
-            }
-
-            const { data: pontos, error: pontoError } = await pontoQuery;
-            if (pontoError) throw pontoError;
-
-            if (activeLinks.length === 0 && (!pontos || pontos.length === 0)) return [];
-
-            const [limiteAmarelo] = await Promise.all([
-                configuracaoService.getConfiguracao("tolerancia_amarelo_min").then(d => Number(d?.valor || 15))
-            ]);
-
-            const hoje = toLocalDateString();
-            const isHoje = dataRef === hoje;
-            const isFuturo = dataRef > hoje;
-
-            let nowTotalMin = 0;
-            if (isHoje) {
-                const nowStr = getNowBR();
-                const [h, m] = parseTime(nowStr);
-                nowTotalMin = h * 60 + m;
-            }
-
-            const usedPointIds = new Set<string>();
-            const mappedResults = activeLinks.map(link => {
-                const ponto = pontos?.find(p =>
-                    p.usuario_id === link.colaborador_id &&
-                    (
-                        (p.colaborador_cliente_id && String(p.colaborador_cliente_id) === String(link.id))
-                    )
-                );
-
-                if (ponto) {
-                    usedPointIds.add(ponto.id.toString());
-                    const formattedPonto = formatPoint(ponto);
-                    if (!formattedPonto.saida_hora) {
-                        const hConfig = link.horarios?.find(h => h.dia_semana === scaleDay);
-                        const hFimStr = hConfig?.hora_fim || '00:00';
-                        const hIniStr = hConfig?.hora_inicio || '00:00';
-
-                        const [hFim, mFim] = parseTime(hFimStr);
-                        const [hIni, mIni] = parseTime(hIniStr);
-                        let fimMin = hFim * 60 + mFim;
-                        const iniMin = hIni * 60 + mIni;
-                        if (fimMin < iniMin) fimMin += 1440;
-                        const isOpenTooLong = (!isHoje && !isFuturo) || (isHoje && nowTotalMin > (fimMin + 240));
-                        const isOvertime = isHoje && nowTotalMin > fimMin && !isOpenTooLong;
-                        if (isOvertime) formattedPonto.status_saida = PONTO_STATUS.AMARELO;
-                        if (isOpenTooLong) formattedPonto.status_saida = PONTO_STATUS.PENDENTE;
-                    }
-                    return { ...formattedPonto, usuario: link.usuario };
-                }
-
-                let statusEntradaMock = PONTO_STATUS.AUSENTE;
-                let statusSaidaMock = PONTO_STATUS.AUSENTE;
-
-                const hConfig = link.horarios?.find(h => h.dia_semana === scaleDay);
-                const hIniMock = hConfig?.hora_inicio || '00:00';
-                const hFimMock = hConfig?.hora_fim || '00:00';
-                const tolPausaMock = hConfig?.tolerancia_pausa_min ?? 0;
-
-                if (isFuturo) {
-                    statusEntradaMock = PONTO_STATUS.CINZA;
-                    statusSaidaMock = PONTO_STATUS.CINZA;
-                } else if (isHoje) {
-                    const [hInicio, mInicio] = parseTime(hIniMock);
-                    const [hFim, mFim] = parseTime(hFimMock);
-                    const inicioMin = hInicio * 60 + mInicio;
-                    let fimMin = hFim * 60 + mFim;
-                    if (fimMin < inicioMin) fimMin += 1440;
-
-                    if (nowTotalMin < inicioMin) statusEntradaMock = PONTO_STATUS.CINZA;
-                    else if (nowTotalMin === inicioMin) statusEntradaMock = PONTO_STATUS.VERDE;
-                    else if (nowTotalMin > fimMin) statusEntradaMock = PONTO_STATUS.AUSENTE;
-                    else if (nowTotalMin <= inicioMin + limiteAmarelo) statusEntradaMock = PONTO_STATUS.AMARELO;
-                    else statusEntradaMock = PONTO_STATUS.VERMELHO;
-
-                    statusSaidaMock = nowTotalMin > fimMin ? PONTO_STATUS.AUSENTE : PONTO_STATUS.CINZA;
-                }
-
-                const [hBase, mBase] = parseTime(hIniMock);
-                const inicioMinBase = hBase * 60 + mBase;
-
-                return formatPoint({
-                    id: link.id, // Using link.id as a numeric placeholder
-                    usuario_id: link.colaborador_id,
-                    data_referencia: dataRef,
-                    usuario: link.usuario,
-                    entrada_hora: null,
-                    saida_hora: null,
-                    status_entrada: statusEntradaMock,
-                    status_saida: statusSaidaMock,
-                    cliente_id: link.cliente_id,
-                    cliente: link.cliente,
-                    colaborador_cliente: link,
-                    empresa_id: link.empresa_id,
-                    colaborador_cliente_id: link.id,
-                    detalhes_calculo: {
-                        entrada: {
-                            turno_base: hIniMock,
-                            tolerancia: limiteAmarelo,
-                            diff_minutos: isHoje && nowTotalMin > inicioMinBase ? nowTotalMin - inicioMinBase : 0
-                        },
-                        saida: {
-                            turno_base: hFimMock,
-                            tolerancia: 0,
-                            diff_minutos: 0
-                        },
-                        resumo: {
-                            horas_trabalhadas: "--:--",
-                            horas_pausa: "0h 0min",
-                            pausa_total: 0,
-                            pausa_configurada: tolPausaMock,
-                            pausa_extra: 0,
-                            km_trabalhado: 0,
-                            km_pausa: 0
-                        }
-                    },
-                    ausente: true
-                } as unknown as RegistroPonto);
-            });
-
-            const leftoverPontos = (pontos?.filter(p => !usedPointIds.has(p.id.toString())) || [])
-                .filter(p => {
-                    // Se estiver filtrando por cliente, as sobras também devem ser desse cliente
-                    if (filtros.cliente_id && filtros.cliente_id !== FilterOptions.TODOS) {
-                        return String(p.cliente_id) === String(filtros.cliente_id);
-                    }
-                    return true;
-                });
-
-            leftoverPontos.forEach(p => {
-                const user = users?.find(u => u.id === p.usuario_id);
-                mappedResults.push({ ...formatPoint(p), usuario: user || p.usuario });
-            });
-
-            const finalMapped: RegistroPonto[] = mappedResults as unknown as RegistroPonto[];
-            return finalMapped.sort((a, b) => {
-                const nomeA = a.usuario?.nome_completo?.toLowerCase() || "";
-                const nomeB = b.usuario?.nome_completo?.toLowerCase() || "";
-                if (nomeA !== nomeB) return nomeA.localeCompare(nomeB);
-                return new Date(b.data_referencia).getTime() - new Date(a.data_referencia).getTime();
+            return controleAtividadeService.listarDoDia({
+                data_referencia: filtros.data_referencia || toLocalDateString(),
+                usuario_id: filtros.usuario_id,
+                cliente_id: filtros.cliente_id,
+                searchTerm: filtros.searchTerm
             });
         }
 

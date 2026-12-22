@@ -147,3 +147,24 @@ export const getDayOfWeekBR = (dateInput: string | Date): number => {
   const localDate = new Date(Number(p.year), Number(p.month) - 1, Number(p.day), 12, 0, 0);
   return localDate.getDay();
 };
+
+export function parseTime(timeStr: string): [number, number] {
+    if (!timeStr) return [0, 0];
+
+    if (timeStr.includes("T")) {
+        const date = new Date(timeStr);
+        const options: Intl.DateTimeFormatOptions = {
+            timeZone: 'America/Sao_Paulo',
+            hour: 'numeric',
+            minute: 'numeric',
+            hour12: false
+        };
+        const formatter = new Intl.DateTimeFormat('pt-BR', options);
+        const parts = formatter.format(date).split(':');
+        return [Number(parts[0]), Number(parts[1])];
+    } else if (timeStr.includes(":")) {
+        const [h, m] = timeStr.split(":").map(Number);
+        return [h, m];
+    }
+    return [0, 0];
+}

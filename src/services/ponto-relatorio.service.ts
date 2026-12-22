@@ -1,7 +1,6 @@
 import { supabaseAdmin } from "../config/supabase.js";
 import { CALENDARIO_STATUS } from "../constants/financeiro.enum.js";
-import { parseTime } from "./ponto-calculator.service.js";
-import { getNowBR, toBRTime, toLocalDateString, extractDateOnly } from "../utils/utils.js";
+import { getNowBR, parseTime, toBRTime, toLocalDateString, extractDateOnly } from "../utils/utils.js";
 
 export interface PontoDiarioRelatorio {
     data: string;

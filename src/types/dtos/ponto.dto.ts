@@ -1,4 +1,5 @@
-import { Usuario, RegistroPonto, PontoLocation, DetalhesCalculo, Pausa } from "../../types/database.js";
+import { Client, Usuario, RegistroPonto, PontoLocation, DetalhesCalculo, Pausa } from "../../types/database.js";
+import type { SITUACAO_ATIVIDADE } from "../../constants/ponto.enum.js";
 import type { AusenciaManual } from "../../repositories/ausencia-manual.repository.js";
 import type { TentativaInicioBloqueadaDetalhada } from "../../repositories/tentativa-inicio-bloqueada.repository.js";
 import type { TurnosBloqueados } from "../../services/bloqueio-inicio.service.js";
@@ -25,6 +26,8 @@ export interface PontoDTO {
   cliente?: any | null;
   colaborador_cliente?: any | null;
   observacao?: string | null;
+  situacao?: SITUACAO_ATIVIDADE;
+  ausencia_manual?: boolean;
 }
 
 export function toPontoDTO(ponto: any): PontoDTO {
@@ -49,12 +52,42 @@ export function toPontoDTO(ponto: any): PontoDTO {
     usuario: ponto.usuario,
     cliente: ponto.cliente,
     colaborador_cliente: ponto.colaborador_cliente,
-    observacao: ponto.observacao
+    observacao: ponto.observacao,
+    situacao: ponto.situacao,
+    ausencia_manual: ponto.ausencia_manual
   };
 }
 
 export function toPontoListDTO(pontos: RegistroPonto[]): PontoDTO[] {
   return pontos.map(toPontoDTO);
+}
+
+export interface ControlePontoPublicoDTO extends Pick<
+  RegistroPonto,
+  | "id" | "usuario_id" | "data_referencia" | "entrada_hora" | "saida_hora" | "status_entrada" | "status_saida"
+  | "saldo_minutos" | "cliente_id" | "colaborador_cliente_id" | "detalhes_calculo" | "situacao"
+> {
+  usuario: Pick<Usuario, "id" | "nome_completo"> | null;
+  cliente: Pick<Client, "nome_fantasia"> | null;
+}
+
+export function toControlePontoPublicoListDTO(registros: RegistroPonto[]): ControlePontoPublicoDTO[] {
+  return registros.map(registro => ({
+    id: registro.id,
+    usuario_id: registro.usuario_id,
+    data_referencia: registro.data_referencia,
+    entrada_hora: registro.entrada_hora,
+    saida_hora: registro.saida_hora,
+    status_entrada: registro.status_entrada,
+    status_saida: registro.status_saida,
+    saldo_minutos: registro.saldo_minutos,
+    cliente_id: registro.cliente_id,
+    colaborador_cliente_id: registro.colaborador_cliente_id,
+    detalhes_calculo: registro.detalhes_calculo,
+    situacao: registro.situacao,
+    usuario: registro.usuario ? { id: registro.usuario.id, nome_completo: registro.usuario.nome_completo } : null,
+    cliente: registro.cliente ? { nome_fantasia: registro.cliente.nome_fantasia } : null
+  }));
 }
 
 export interface AusenciaManualDTO {

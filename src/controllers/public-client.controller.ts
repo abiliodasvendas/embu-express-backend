@@ -1,5 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { publicClientService } from "../services/public-client.service.js";
+import { toControlePontoPublicoListDTO } from "../types/dtos/ponto.dto.js";
 import { publicIdSchema, controlePontoPublicSchema, espelhoPontoPublicSchema } from "../schemas/public-client.schema.js";
 
 export const PublicClientController = {
@@ -21,7 +22,7 @@ export const PublicClientController = {
     const { date } = controlePontoPublicSchema.parse(request.query);
     const client = await publicClientService.getClientByPublicId(uuid);
     const result = await publicClientService.getControlePonto(client.id!, date);
-    return reply.send(result);
+    return reply.send(toControlePontoPublicoListDTO(result));
   },
 
   async getEspelhoPonto(request: FastifyRequest, reply: FastifyReply) {
