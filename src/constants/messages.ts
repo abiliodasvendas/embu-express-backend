@@ -51,17 +51,17 @@ export const messages = {
   },
   ponto: {
     erro: {
-      buscarTurnos: "Erro ao buscar turnos/links:",
+      buscarTurnos: "Erro ao buscar serviços/links:",
       idPontoObrigatorio: "ID do registro de atividade é obrigatório",
-      pausaAberta: "Já existe uma pausa aberta para este turno.",
-      conflitoHorario: "Conflito de horário: Já existe um registro neste turno.",
+      pausaAberta: "Já existe uma pausa aberta para este serviço.",
+      conflitoHorario: "Conflito de horário: Já existe um registro neste serviço.",
       ordemInvalida: "A hora de saída não pode ser anterior à hora de entrada.",
       duracaoMinima: "O registro deve ter duração mínima de {min} minuto(s).",
       duracaoMaxima: "O registro excede o limite máximo de {max} horas.",
-      duplicidadeTurno: "Não é possível iniciar este turno pois você já registrou atividade nele hoje.",
+      duplicidadeTurno: "Não é possível iniciar este serviço pois você já registrou atividade nele hoje.",
       naoEncontrado: "Registro de atividade não encontrado.",
       pausaNaoEncontrada: "Pausa não encontrada.",
-      inicioBloqueado: "Início de atividade bloqueado para este turno hoje. Entre em contato com a Embu para liberar.",
+      inicioBloqueado: "Início de atividade bloqueado para este serviço hoje. Entre em contato com a Embu para liberar.",
     }
   },
   cliente: {
@@ -82,7 +82,7 @@ export const messages = {
   },
   ocorrencia: {
     erro: {
-      vinculoObrigatorioImpacto: "Lançamentos com impacto financeiro devem estar vinculados a um turno (vínculo).",
+      vinculoObrigatorioImpacto: "Lançamentos com impacto financeiro devem estar vinculados a um serviço (vínculo).",
       descricaoJaExiste: "Já existe um tipo de ocorrência com esta descrição."
     }
   },

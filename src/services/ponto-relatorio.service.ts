@@ -349,7 +349,7 @@ export const pontoRelatorioService = {
             finalResult.push({
                 shift_id: 0,
                 cliente_nome: "Consolidado",
-                unidade_nome: "Todos os Turnos",
+                unidade_nome: "Todos os Serviços",
                 periodo: { mes, ano },
                 kpis: globalKpis,
                 calendario: consolidatedCalendar

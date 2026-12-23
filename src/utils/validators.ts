@@ -31,7 +31,7 @@ export const validateShifts = (turnos: Turno[]) => {
         }
 
         if (duration < 60) {
-            throw new AppError(`Duração inválida no turno ${formatTime(t.hora_inicio)}-${formatTime(t.hora_fim)}: O turno deve ter no mínimo 1 hora de duração.`);
+            throw new AppError(`Duração inválida no serviço ${formatTime(t.hora_inicio)}-${formatTime(t.hora_fim)}: O serviço deve ter no mínimo 1 hora de duração.`);
         }
     }
 
