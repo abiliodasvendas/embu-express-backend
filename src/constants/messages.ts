@@ -43,6 +43,7 @@ export const messages = {
       autoExclusao: "Você não pode excluir seu próprio usuário.",
       autoDesativacao: "Você não pode desativar seu próprio usuário.",
       atribuirPerfil: "Você não tem permissão para atribuir este cargo.",
+      resetarSenhaAdministrativo: "Você não tem permissão para redefinir a senha deste usuário.",
       cpfJaExiste: "Este CPF já está cadastrado no sistema.",
       emailJaExiste: "Este E-mail já está cadastrado no sistema.",
       cnpjJaExiste: "Este CNPJ já está cadastrado no sistema.",

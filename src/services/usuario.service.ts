@@ -11,6 +11,7 @@ import { invalidateDashboardLoteCache } from "./financeiro.service.js";
 import { PIX_TYPES } from "../constants/financeiro.enum.js";
 import { Usuario } from "../types/database.js";
 import { ExecutorAcao } from "../types/request.type.js";
+import { podeGerenciarPerfil } from "../utils/executor.helper.js";
 import { createUsuarioSchema, updateUsuarioSchema } from "../schemas/usuario.schema.js";
 import { z } from "zod";
 
@@ -401,18 +402,23 @@ export const usuarioService = {
         return novoStatus;
     },
 
-    async resetPassword(id: string, executorId?: string): Promise<void> {
+    async resetPassword(id: string, executor: ExecutorAcao): Promise<void> {
         if (!id) throw new AppError(messages.usuario.erro.idObrigatorio);
 
         const { data: usuarioAtual, error: fetchError } = await supabaseAdmin
             .from("usuarios")
-            .select("cpf")
+            .select("cpf, perfil:perfis(nome)")
             .eq("id", id)
             .single();
 
         if (fetchError || !usuarioAtual?.cpf) {
             logger.error({ error: obterMensagemErro(fetchError) }, "[resetPassword] Erro ao buscar usuário atual ou CPF não encontrado");
             throw new AppError("Usuário ou CPF não encontrado para redefinição de senha.", 404);
+        }
+
+        const perfilAlvo = (usuarioAtual.perfil as unknown as { nome: string } | null)?.nome;
+        if (executor.id !== id && !podeGerenciarPerfil(executor, perfilAlvo)) {
+            throw new AppError(messages.usuario.erro.resetarSenhaAdministrativo, 403, { usuarioAlvoId: id });
         }
 
         const cpfDigits = onlyNumbers(usuarioAtual.cpf);

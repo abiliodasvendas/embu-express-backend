@@ -5,15 +5,8 @@ import { createVinculoSchema, updateVinculoSchema } from "../types/dtos/colabora
 import { toUsuarioDTO, toUsuarioListDTO, toPaginatedUsuarioListDTO } from "../types/dtos/usuario.dto.js";
 import { z } from "zod";
 
-import { AuthenticatedRequest, ExecutorAcao } from "../types/request.type.js";
-
-function obterExecutor(request: AuthenticatedRequest): ExecutorAcao {
-    return {
-        id: request.user?.id,
-        perfil: request.user_profile?.perfil?.nome,
-        permissoes: request.user_perms ?? [],
-    };
-}
+import { AuthenticatedRequest } from "../types/request.type.js";
+import { obterExecutor } from "../utils/executor.helper.js";
 
 export const UsuarioController = {
     async create(request: AuthenticatedRequest, reply: FastifyReply) {
@@ -72,8 +65,7 @@ export const UsuarioController = {
 
     async resetPassword(request: AuthenticatedRequest, reply: FastifyReply) {
         const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
-        const executorId = request.user?.id;
-        await usuarioService.resetPassword(id, executorId);
+        await usuarioService.resetPassword(id, obterExecutor(request));
         return reply.status(200).send({ success: true, message: "Senha resetada para o padrão com sucesso" });
     },
 
