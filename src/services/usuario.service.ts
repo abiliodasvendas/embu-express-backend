@@ -378,7 +378,7 @@ export const usuarioService = {
                         year: 'numeric'
                     });
                     const dataFormatada = formatter.format(now);
-                    const observacao = `Desligado na data ${dataFormatada}`;
+                    const observacao = `Desativado na data ${dataFormatada}`;
 
                     await supabaseAdmin
                         .from("ocorrencias")

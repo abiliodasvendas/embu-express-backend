@@ -69,7 +69,7 @@ export function globalErrorHandler(error: FastifyError, request: FastifyRequest,
             url
         });
         
-        let customMessage = "Não é possível excluir este registro pois ele já possui histórico (ex: pontos ou ocorrências) associado. Utilize a edição para encerrá-lo/inativá-lo.";
+        let customMessage = "Não é possível excluir este registro pois ele já possui histórico (ex: atividades ou ocorrências) associado. Utilize a edição para encerrá-lo/inativá-lo.";
         
         if (error.message?.includes("fk_itens_equipamentos_categoria")) {
             customMessage = "Não é possível excluir esta categoria pois ela possui itens associados no catálogo. Remova ou reassocie os itens antes de tentar excluir.";

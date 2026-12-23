@@ -8,6 +8,7 @@ import {
   TIPO_MOVIMENTACAO_AVULSA,
 } from "../constants/financeiro.enum.js";
 import { MovimentacoesContaExtrato } from "../repositories/extrato-bancario.repository.js";
+import { descreverAdiantamentoColaborador, descreverContratoColaborador, formatarReferencia } from "./descricao-pagamento-colaborador.helper.js";
 import { extractDateOnly } from "./utils.js";
 
 export interface PeriodoMensal {
@@ -64,10 +65,6 @@ function primeiraData(datas: Array<string | null | undefined>, fallback: string)
     if (dataStr) return dataStr;
   }
   return fallback;
-}
-
-function formatarReferencia(mes?: number | null, ano?: number | null): string {
-  return mes && ano ? `${String(mes).padStart(2, "0")}/${ano}` : "";
 }
 
 function criarMovimentacao(base: MovimentacaoBase): MovimentacaoContaBancaria {
@@ -184,8 +181,8 @@ export function montarMovimentacoesContaBancaria(
         createdAt: ad.created_at || data,
         tipo: LANCAMENTO_TIPO.SAIDA,
         origem: ORIGEM_EXTRATO_BANCARIO.ADIANTAMENTO_COLABORADOR,
-        origem_label: "Adiantamento (Vale)",
-        descricao: `Adiantamento Salarial (Ref. ${formatarReferencia(ad.mes, ad.ano)}) - ${nomeColaborador}`,
+        origem_label: "Adiantamento de Serviço Prestado",
+        descricao: descreverAdiantamentoColaborador(ad.mes, ad.ano, nomeColaborador),
         valor: Number(ad.valor || 0),
       })
     );
@@ -203,8 +200,8 @@ export function montarMovimentacoesContaBancaria(
         createdAt: sal.created_at || data,
         tipo: LANCAMENTO_TIPO.SAIDA,
         origem: ORIGEM_EXTRATO_BANCARIO.SALARIO_COLABORADOR,
-        origem_label: "Salário / Fechamento",
-        descricao: `Salário (Ref. ${formatarReferencia(sal.mes, sal.ano)}) - ${nomeColaborador}`,
+        origem_label: "Contrato / Fechamento",
+        descricao: descreverContratoColaborador(sal.mes, sal.ano, nomeColaborador),
         valor: Number(sal.saldo_final || 0),
       })
     );

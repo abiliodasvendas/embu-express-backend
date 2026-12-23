@@ -3,6 +3,7 @@ import { financeiroService } from "./financeiro.service.js";
 import { contaBancariaRepository } from "../repositories/conta-bancaria.repository.js";
 import { folhaContasPagarRepository } from "../repositories/folha-contas-pagar.repository.js";
 import { obterColaboradoresElegiveisMes } from "../utils/financeiro-fechamento.helper.js";
+import { descreverAdiantamentoColaborador, descreverContratoColaborador } from "../utils/descricao-pagamento-colaborador.helper.js";
 import { extractDateOnly } from "../utils/utils.js";
 import { filtrarTurnosVigentesNoMes, isTurnoElegivelParaVale, parseItemColaboradorId, resolverDataCorteEntradaVale, resolverDataCorteVale, resolverDiaDesembolso, resolverEmpresaDosTurnos, unwrapSingle } from "../utils/folha-contas-pagar.helper.js";
 import { CATEGORIA_COLABORADOR_CONTA_PAGAR, CONFIG_CHAVE_FINANCEIRO, DIA_DESEMBOLSO_SALARIOS_PADRAO, STATUS_DESPESA, SUBTIPO_COLABORADOR_CONTA_PAGAR, TIPO_CONTA_PAGAR } from "../constants/financeiro.enum.js";
@@ -102,7 +103,6 @@ export const folhaContasPagarService = {
     });
 
     const itens: ContaPagarItem[] = [];
-    const refStr = `${String(mesComp).padStart(2, "0")}/${anoComp}`;
 
     for (const colab of colaboradoresElegiveis) {
       const linksColab = linksPorUsuario.get(colab.id) || [];
@@ -163,7 +163,7 @@ export const folhaContasPagarService = {
       itens.push({
         id: `colab_salario_${colab.id}_${mesComp}_${anoComp}`,
         tipo: TIPO_CONTA_PAGAR.COLABORADOR,
-        descricao: `Salário (Ref. ${refStr}) - ${colab.nome_completo}`,
+        descricao: descreverContratoColaborador(mesComp, anoComp, colab.nome_completo),
         categoria: CATEGORIA_COLABORADOR_CONTA_PAGAR.PAGAMENTO_SALARIO,
         empresa_id: empresaEfetivaId,
         empresa_nome: empresaEfetivaNome,
@@ -223,7 +223,6 @@ export const folhaContasPagarService = {
     const elegiveisSet = new Set(colaboradoresElegiveis.map((c) => c.id));
     const dataCorteEntradaVale = resolverDataCorteEntradaVale(anoComp, mesComp);
     const itens: ContaPagarItem[] = [];
-    const refStr = `${String(mesComp).padStart(2, "0")}/${anoComp}`;
 
     for (const colabId of todosColabIds) {
       if (!elegiveisSet.has(colabId)) continue;
@@ -280,7 +279,7 @@ export const folhaContasPagarService = {
       itens.push({
         id: `colab_vale_${colabId}_${mesComp}_${anoComp}`,
         tipo: TIPO_CONTA_PAGAR.COLABORADOR,
-        descricao: `Adiantamento Salarial (Ref. ${refStr}) - ${nomeColab}`,
+        descricao: descreverAdiantamentoColaborador(mesComp, anoComp, nomeColab),
         categoria: CATEGORIA_COLABORADOR_CONTA_PAGAR.ADIANTAMENTO_SALARIAL,
         empresa_id: empresaEfetivaId,
         empresa_nome: empresaEfetivaNome,
@@ -381,7 +380,7 @@ export const folhaContasPagarService = {
   async dispensarValeColaborador(itemId: string, userId?: string) {
     const parsed = parseItemColaboradorId(itemId);
     if (!parsed || parsed.subtipo !== SUBTIPO_COLABORADOR_CONTA_PAGAR.VALE) {
-      throw new AppError("Apenas lançamentos de adiantamento salarial podem ser dispensados", 400);
+      throw new AppError("Apenas lançamentos de adiantamento podem ser dispensados", 400);
     }
 
     const { colaboradorId, mesComp, anoComp } = parsed;
