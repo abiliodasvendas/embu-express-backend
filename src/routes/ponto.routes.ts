@@ -32,10 +32,10 @@ const pontoRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     // ADMIN / PESSOAL: Ver detalhes de uma atividade específica
     app.get("/:id", { preHandler: [verifyPermissao([PERMISSIONS.PONTO.ADMIN_VER, PERMISSIONS.PONTO.VER_MEU])] }, PontoController.getOne);
 
-    // RELATÓRIOS
-    app.get("/relatorio-mensal/:usuario_id", { preHandler: [verifyPermissao([PERMISSIONS.PONTO.ADMIN_VER, PERMISSIONS.PONTO.VER_MEU])] }, PontoController.relatorioMensal);
-    app.get("/espelho-ponto/:usuario_id", { preHandler: [verifyPermissao([PERMISSIONS.PONTO.ADMIN_VER, PERMISSIONS.PONTO.VER_MEU])] }, PontoController.espelhoPonto);
-    app.get("/geolocalizacao/:usuario_id", { preHandler: [verifyPermissao([PERMISSIONS.PONTO.ADMIN_VER, PERMISSIONS.PONTO.VER_MEU])] }, PontoController.geolocalizacaoMensal);
+    // RELATÓRIOS (o próprio usuário é liberado pelo acesso ao próprio cadastro)
+    app.get("/relatorio-mensal/:usuario_id", { preHandler: [verifyPermissao(PERMISSIONS.PONTO.ADMIN_VER)] }, PontoController.relatorioMensal);
+    app.get("/espelho-ponto/:usuario_id", { preHandler: [verifyPermissao(PERMISSIONS.PONTO.ADMIN_VER)] }, PontoController.espelhoPonto);
+    app.get("/geolocalizacao/:usuario_id", { preHandler: [verifyPermissao(PERMISSIONS.PONTO.ADMIN_VER)] }, PontoController.geolocalizacaoMensal);
 
     // PAUSAS
     app.post("/pausa/inicio", { preHandler: [verifyOperacional()] }, PontoController.iniciarPausa);
