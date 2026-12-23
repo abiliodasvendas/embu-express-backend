@@ -115,6 +115,8 @@ export const ROLES = {
     CLIENTE: 'cliente',
 } as const;
 
+export const PERFIS_ADMINISTRATIVOS: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN];
+
 export const PROTECTED_ROLES_NAMES = [
     ROLES.SUPER_ADMIN,
     ROLES.ADMIN,

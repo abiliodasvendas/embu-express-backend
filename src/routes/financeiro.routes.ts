@@ -4,8 +4,9 @@ import { verifyPermissao } from "../middlewares/auth.middleware.js";
 import { FinanceiroController } from "../controllers/financeiro.controller.js";
 
 const financeiroRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
+    // FINANCEIRO.VER_MEU fica de fora: quem consulta o próprio extrato já é liberado pelo acesso ao próprio cadastro.
     app.get("/extrato-mensal/:usuarioId", {
-        preHandler: [verifyPermissao([PERMISSIONS.FINANCEIRO.EXTRATO, PERMISSIONS.FINANCEIRO.VER_MEU])]
+        preHandler: [verifyPermissao([PERMISSIONS.FINANCEIRO.EXTRATO, PERMISSIONS.USUARIOS.VER])]
     }, FinanceiroController.getExtrato);
 
     app.post("/pagar/:usuarioId", {

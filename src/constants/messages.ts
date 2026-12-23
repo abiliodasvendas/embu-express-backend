@@ -42,6 +42,7 @@ export const messages = {
       atualizarStatus: "Falha ao atualizar status",
       autoExclusao: "Você não pode excluir seu próprio usuário.",
       autoDesativacao: "Você não pode desativar seu próprio usuário.",
+      atribuirPerfil: "Você não tem permissão para atribuir este cargo.",
       cpfJaExiste: "Este CPF já está cadastrado no sistema.",
       emailJaExiste: "Este E-mail já está cadastrado no sistema.",
       cnpjJaExiste: "Este CNPJ já está cadastrado no sistema.",

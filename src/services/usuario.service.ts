@@ -5,10 +5,12 @@ import { obterMensagemErro } from "../utils/erro.helper.js";
 import { messages } from "../constants/messages.js";
 import { cleanString, onlyNumbers, toLocalDateString } from "../utils/utils.js";
 import { AppError } from "../errors/AppError.js";
+import { atribuicaoPerfilService } from "./atribuicao-perfil.service.js";
 import { colaboradorClienteService } from "./colaborador-cliente.service.js";
 import { invalidateDashboardLoteCache } from "./financeiro.service.js";
 import { PIX_TYPES } from "../constants/financeiro.enum.js";
 import { Usuario } from "../types/database.js";
+import { ExecutorAcao } from "../types/request.type.js";
 import { createUsuarioSchema, updateUsuarioSchema } from "../schemas/usuario.schema.js";
 import { z } from "zod";
 
@@ -16,11 +18,13 @@ type CreateUsuarioDTO = z.infer<typeof createUsuarioSchema>;
 type UpdateUsuarioDTO = z.infer<typeof updateUsuarioSchema>;
 
 export const usuarioService = {
-    async createUsuario(data: CreateUsuarioDTO): Promise<Usuario> {
+    async createUsuario(data: CreateUsuarioDTO, executor: ExecutorAcao): Promise<Usuario> {
         const emailNormalizado = data.email?.toLowerCase().trim();
         if (!emailNormalizado) throw new AppError(messages.usuario.erro.emailObrigatorio);
         if (!data.nome_completo) throw new AppError(messages.usuario.erro.nomeObrigatorio);
         if (!data.perfil_id) throw new AppError(messages.usuario.erro.perfilObrigatorio);
+
+        await atribuicaoPerfilService.validarNovoUsuario(data.perfil_id, executor);
 
         const cpfDigits = onlyNumbers(data.cpf);
         const tempPassword = cpfDigits.substring(0, 6);
@@ -88,24 +92,28 @@ export const usuarioService = {
         return this.getUsuario(authUser.user.id);
     },
 
-    async updateUsuario(id: string, data: UpdateUsuarioDTO, executorId?: string): Promise<Usuario> {
+    async updateUsuario(id: string, data: UpdateUsuarioDTO, executor: ExecutorAcao): Promise<Usuario> {
         if (!id) throw new AppError(messages.usuario.erro.idObrigatorio);
 
         if (data.status === CADASTRO_STATUS.INATIVO) {
-            if (executorId === id) {
+            if (executor.id === id) {
                 throw new AppError(messages.usuario.erro.autoDesativacao);
             }
         }
 
         const { data: usuarioAtual, error: fetchError } = await supabaseAdmin
             .from("usuarios")
-            .select("email, cpf, senha_padrao")
+            .select("email, cpf, senha_padrao, perfil_id")
             .eq("id", id)
             .single();
 
         if (fetchError) {
             logger.error({ error: obterMensagemErro(fetchError) }, "[updateUsuario] Erro ao buscar usuário atual");
             throw fetchError;
+        }
+
+        if (data.perfil_id !== undefined) {
+            await atribuicaoPerfilService.validarTroca(usuarioAtual.perfil_id, data.perfil_id, executor);
         }
 
         // eslint-disable-next-line @typescript-eslint/no-unused-vars

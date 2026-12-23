@@ -5,20 +5,27 @@ import { createVinculoSchema, updateVinculoSchema } from "../types/dtos/colabora
 import { toUsuarioDTO, toUsuarioListDTO, toPaginatedUsuarioListDTO } from "../types/dtos/usuario.dto.js";
 import { z } from "zod";
 
-import { AuthenticatedRequest } from "../types/request.type.js";
+import { AuthenticatedRequest, ExecutorAcao } from "../types/request.type.js";
+
+function obterExecutor(request: AuthenticatedRequest): ExecutorAcao {
+    return {
+        id: request.user?.id,
+        perfil: request.user_profile?.perfil?.nome,
+        permissoes: request.user_perms ?? [],
+    };
+}
 
 export const UsuarioController = {
-    async create(request: FastifyRequest, reply: FastifyReply) {
+    async create(request: AuthenticatedRequest, reply: FastifyReply) {
         const data = createUsuarioSchema.parse(request.body);
-        const result = await usuarioService.createUsuario(data);
+        const result = await usuarioService.createUsuario(data, obterExecutor(request));
         return reply.status(201).send(toUsuarioDTO(result));
     },
 
     async update(request: AuthenticatedRequest, reply: FastifyReply) {
         const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
         const data = updateUsuarioSchema.parse(request.body);
-        const executorId = request.user?.id;
-        const result = await usuarioService.updateUsuario(id, data, executorId);
+        const result = await usuarioService.updateUsuario(id, data, obterExecutor(request));
         return reply.status(200).send(toUsuarioDTO(result));
     },
 
