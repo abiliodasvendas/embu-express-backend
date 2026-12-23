@@ -3,8 +3,11 @@ import { supabaseAdmin } from "../config/supabase.js";
 import { obterMensagemErro } from "../utils/erro.helper.js";
 import { FilterOptions } from "../constants/filters.enum.js";
 import { messages } from "../constants/messages.js";
+import { PERMISSIONS } from "../constants/permissions.enum.js";
 import { AppError } from "../errors/AppError.js";
 import { ColaboradorCliente, PontoLocation as DatabasePontoLocation, Pausa, RegistroPonto } from "../types/database.js";
+import { ExecutorAcao } from "../types/request.type.js";
+import { executorPode } from "../utils/executor.helper.js";
 import { TimeRecordRules } from "../utils/timeRecordRules.js";
 import { formatPoint, getDayOfWeekBR, getNowBR, onlyNumbers, toBRTime, toLocalDateString } from "../utils/utils.js";
 import { configuracaoService } from "./configuracao.service.js";
@@ -455,6 +458,13 @@ export const pontoService = {
         }
 
         return formatPoint(updated as unknown as RegistroPonto);
+    },
+
+    async getPontoVisivel(id: number, executor: ExecutorAcao): Promise<RegistroPonto | null> {
+        const ponto = await this.getPonto(id);
+        if (!ponto || ponto.usuario_id === executor.id || executorPode(executor, PERMISSIONS.PONTO.ADMIN_VER)) return ponto;
+
+        throw new AppError(messages.sistema.erro.naoAutorizado, 403, { pontoId: id });
     },
 
     async getPonto(id: number): Promise<RegistroPonto | null> {

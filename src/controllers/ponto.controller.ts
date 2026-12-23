@@ -22,6 +22,7 @@ import { toAusenciaManualListDTO, toPontoDTO, toPontoListDTO, toTentativaInicioB
 import { z } from "zod";
 
 import { AuthenticatedRequest } from "../types/request.type.js";
+import { obterExecutor } from "../utils/executor.helper.js";
 
 export const PontoController = {
 
@@ -95,9 +96,9 @@ export const PontoController = {
     return reply.status(204).send();
   },
 
-  async getOne(request: FastifyRequest, reply: FastifyReply) {
+  async getOne(request: AuthenticatedRequest, reply: FastifyReply) {
     const { id } = z.object({ id: z.string().transform(Number) }).parse(request.params);
-    const result = await pontoService.getPonto(id);
+    const result = await pontoService.getPontoVisivel(id, obterExecutor(request));
     if (!result) return reply.status(404).send({ error: "Registro não encontrado" });
     return reply.status(200).send(toPontoDTO(result));
   },
