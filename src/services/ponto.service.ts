@@ -137,7 +137,7 @@ export const pontoService = {
 
             // 1. Verificar se o turno já foi registrado hoje
             if (turnoId && registrosValidos.some(r => r.colaborador_cliente_id === turnoId && r.data_referencia === data.data_referencia)) {
-                throw new AppError(messages.ponto.erro.duplicidadeTurno, 400);
+                throw new AppError(messages.ponto.erro.duplicidadeTurno, 400, { colaboradorClienteId: turnoId });
             }
 
         }
@@ -192,7 +192,12 @@ export const pontoService = {
 
                         if (dist > limit) {
                             console.warn(`[GEOFENCING] BLOQUEADO: Usuário fora do raio permitido.`);
-                            throw new AppError(`Localização inválida: você está fora do raio permitido.`, 403);
+                            throw new AppError("Localização inválida: você está fora do raio permitido.", 403, {
+                                distanciaMetros: Math.round(dist),
+                                limiteMetros: limit,
+                                precisaoGpsMetros: data.entrada_loc.accuracy ? Math.round(data.entrada_loc.accuracy) : null,
+                                colaboradorClienteId: finalVinculoId
+                            });
                         }
                     }
                 }

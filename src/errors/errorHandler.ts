@@ -15,11 +15,13 @@ export function globalErrorHandler(error: FastifyError, request: FastifyRequest,
         const message = error.message || "Erro desconhecido";
 
         logger[statusCode >= 500 ? "error" : "warn"]({
-            msg: "Erro Operacional",
-            error: message,
+            msg: message,
+            tipo: "Erro Operacional",
             statusCode: statusCode,
             method,
-            url
+            url,
+            userId,
+            contexto: (error as Partial<AppError>).contexto
         });
         return reply.status(statusCode).send({
             status: "error",

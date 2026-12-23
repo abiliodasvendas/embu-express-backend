@@ -36,7 +36,7 @@ export const authService = {
         const { data: user, error: userError } = await supabaseAdmin
             .from("usuarios")
             .select(`
-                email, status, perfil_id, senha_padrao,
+                id, email, status, perfil_id, senha_padrao,
                 perfil:perfis(
                     nome,
                     perfil_permissoes(
@@ -68,7 +68,7 @@ export const authService = {
         });
 
         if (authError || !authData.session) {
-            throw new AppError(messages.auth.erro.credenciaisInvalidas, 401);
+            throw new AppError(messages.auth.erro.credenciaisInvalidas, 401, { usuarioId: user.id });
         }
 
         // Formatar as permissões para um array de strings simples: ["usuarios:ver", "perfis:criar"]

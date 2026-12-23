@@ -101,6 +101,8 @@ export function verifyOperacional() {
                 return reply.status(401).send({ error: messages.auth.erro.tokenInvalido });
             }
 
+            (request as AuthenticatedRequest).user = user as AuthUser;
+
             const { data: usuario, error: dbError } = await supabaseAdmin
                 .from("usuarios")
                 .select(`
